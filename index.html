@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>עיר הבוטים</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Karantina:wght@700&family=Rubik:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: arcade energy, funny robot, short words, big numbers
+   IDEA: a neon synthwave city at night that the player races through on a hoverboard bot
+   PICTURE: the live 3D street itself, bloom-lit, with the bot in front
+   COLOUR and TYPE: indigo night, cyan = "cat", pink = "not cat", amber coins; Karantina logo, Rubik 900 for game UI
+   LAYOUT: full-screen game in a phone-shaped cabinet; glass HUD at top and bottom, chunky game buttons */
+:root{color-scheme:dark;--cy:#3ef2ff;--pk:#ff4fb3;--lm:#b6ff4a;--am:#ffc23d;--ink:#f6f3ff;--mut:#c4bdf0;--glass:rgba(22,15,60,.72)}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:radial-gradient(120% 90% at 50% 0%,#2b1d6e,#0b0820 60%,#05030f);color:var(--ink);font:500 16px/1.4 Rubik,system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+button{font-family:inherit;cursor:pointer}
+.cab{position:relative;height:100dvh;max-width:540px;margin:0 auto;overflow:hidden;background:#0b0820;touch-action:none}
+@media(min-width:700px) and (min-height:640px){.cab{height:min(calc(100dvh - 36px),940px);margin:18px auto;border-radius:32px;box-shadow:0 0 0 3px #6b5cff,0 0 0 9px #17113f,0 0 60px #7a5cffaa}}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+.layer{position:absolute;inset:0;pointer-events:none;padding:calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 14px)}
+.layer>*{pointer-events:auto}
+.hide{display:none!important}
+.glass{background:var(--glass);border:1.5px solid rgba(255,255,255,.14);border-radius:20px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.btn{appearance:none;border:0;border-radius:20px;min-height:60px;padding:0 24px;font:900 22px Rubik,sans-serif;color:#06142a;background:var(--cy);box-shadow:0 6px 0 #149bb0,0 0 28px #3ef2ff88;width:100%;transition:transform .08s}
+.btn:active{transform:translateY(4px);box-shadow:0 2px 0 #149bb0,0 0 20px #3ef2ff88}
+.btn.pk{background:var(--pk);color:#2a0418;box-shadow:0 6px 0 #b02a78,0 0 28px #ff4fb388}
+.btn.ghost{background:rgba(255,255,255,.08);color:var(--ink);box-shadow:0 5px 0 rgba(0,0,0,.35);border:1.5px solid rgba(255,255,255,.2);min-height:52px;font-size:18px;font-weight:700}
+.btn:focus-visible,.ib:focus-visible,.sw:focus-visible,.nm:focus-visible,.zn:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.ib{width:46px;height:46px;border-radius:15px;border:1.5px solid rgba(255,255,255,.2);background:rgba(18,12,48,.7);color:var(--ink);display:grid;place-items:center;padding:0;flex:none}
+.ib svg{width:22px;height:22px;fill:currentColor}
+.ic svg{width:100%;height:100%;display:block}
+/* loading */
+#load{display:grid;place-items:center;text-align:center;background:#0b0820;pointer-events:auto}
+#load .lg{font:700 64px/.9 Karantina,Rubik,sans-serif;color:#fff;text-shadow:0 0 10px var(--pk),0 0 30px var(--pk)}
+.bar{width:180px;height:8px;border-radius:9px;background:#ffffff18;overflow:hidden;margin:18px auto 8px}
+.bar i{display:block;height:100%;width:40%;background:var(--cy);border-radius:9px;animation:ld 1.1s ease-in-out infinite alternate}
+@keyframes ld{to{transform:translateX(-150%)}}
+/* menu */
+#menu{display:flex;flex-direction:column;gap:12px}
+.logo{text-align:center;font:700 clamp(74px,22vw,112px)/.8 Karantina,Rubik,sans-serif;color:#fff;text-shadow:0 0 3px #2a1a6e,0 0 3px #2a1a6e,0 0 3px #2a1a6e,0 7px 0 #2a1a6e,0 0 34px #ff4fb3;margin-top:6px;pointer-events:none}
+.tag1{align-self:center;font:700 14px Rubik;color:#2a1a6e;background:rgba(255,255,255,.85);padding:5px 14px;border-radius:999px;margin-top:-6px;pointer-events:none}
+.sp{flex:1;pointer-events:none}
+.mcard{padding:12px 14px;display:grid;gap:8px}
+.mrow{display:flex;align-items:center;gap:10px}
+.mrow .ic{width:54px;flex:none}
+.mt{font:900 21px/1.15 Rubik}.md{font-size:15px;color:var(--mut)}
+.cats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.cats div{display:grid;justify-items:center;font:700 13px Rubik;background:rgba(255,255,255,.06);border-radius:14px;padding:4px 2px}
+.cats .ic{width:46px;height:46px}
+.mfoot{display:flex;gap:8px;align-items:center}
+.mfoot .btn{flex:1}
+.zones{display:flex;gap:6px}
+.zn{flex:1;min-height:44px;border-radius:14px;border:1.5px solid var(--c);background:rgba(10,6,30,.7);color:#fff;font:700 13px/1.1 Rubik;padding:4px;display:flex;align-items:center;justify-content:center;gap:4px;box-shadow:0 0 12px color-mix(in srgb,var(--c) 50%,transparent)}
+.zn.lk{opacity:.5;box-shadow:none;border-color:rgba(255,255,255,.2)}
+.zn svg{width:13px;height:13px;fill:currentColor;flex:none}
+.best{display:flex;gap:2px}.best svg{width:22px;height:22px;fill:rgba(255,255,255,.18)}.best svg.on{fill:var(--am);filter:drop-shadow(0 0 5px var(--am))}
+/* customize sheet */
+.sheet{position:absolute;left:0;right:0;bottom:0;padding:18px 16px calc(env(safe-area-inset-bottom) + 18px);border-radius:26px 26px 0 0;display:grid;gap:14px;pointer-events:auto}
+.sheet h2{margin:0;font:900 24px Rubik}
+.sws{display:flex;gap:12px;justify-content:center}
+.sw{width:50px;height:50px;border-radius:50%;border:3px solid rgba(255,255,255,.25);background:var(--c);box-shadow:0 0 16px var(--c)}
+.sw.on{border-color:#fff;transform:scale(1.14)}
+.nms{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.nm{min-height:44px;padding:0 16px;border-radius:14px;border:1.5px solid rgba(255,255,255,.25);background:rgba(255,255,255,.07);color:#fff;font:700 17px Rubik}
+.nm.on{background:#fff;color:#140d3a}
+.sheet input{width:100%;min-height:50px;border-radius:14px;border:1.5px solid rgba(255,255,255,.25);background:#0b0820;color:#fff;font:16px Rubik;padding:0 14px}
+.sheet input:focus{outline:none;border-color:var(--cy)}
+/* hud */
+#hud{display:flex;flex-direction:column;justify-content:space-between;pointer-events:none}
+.top{display:flex;align-items:center;gap:8px;pointer-events:auto}
+.shd{display:flex;gap:3px}.shd svg{width:26px;height:26px;fill:var(--cy);filter:drop-shadow(0 0 5px var(--cy))}.shd svg.off{fill:rgba(255,255,255,.15);filter:none}
+.ph{flex:1;text-align:center;font:900 15px/1.15 Rubik;padding:10px 8px;border-radius:14px;white-space:nowrap;overflow:hidden}
+.ph b{color:var(--cy)}
+.sc{font:900 20px Rubik;color:var(--am);text-shadow:0 0 10px #ffc23d88;min-width:56px;text-align:center}
+.cnt{display:flex;justify-content:center;gap:8px;margin-top:8px}
+.cnt span{display:flex;align-items:center;gap:5px;padding:5px 12px;border-radius:999px;font:900 17px Rubik}
+.cnt .ic{width:28px;height:28px}
+.brain{display:flex;align-items:center;gap:10px;padding:8px 10px;pointer-events:none}
+.brain>.ic{width:50px;flex:none}
+.brows{flex:1;display:grid;gap:4px}
+.brow{display:flex;align-items:center;gap:3px;min-height:30px}
+.brow b{font:900 13px Rubik;width:56px;flex:none}
+.brow .k{font:900 13px Rubik;margin-inline-start:auto;opacity:.8}
+.mi{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;flex:none;animation:pop .35s cubic-bezier(.2,1.6,.4,1)}
+.mi svg{width:25px;height:25px}
+.c1 .mi{background:#0e3c4f;box-shadow:0 0 0 1.5px var(--cy)}.c2 .mi{background:#4a1238;box-shadow:0 0 0 1.5px var(--pk)}
+.c1 b{color:var(--cy)}.c2 b{color:var(--pk)}
+.bglow{animation:bg 1s ease-in-out 3}
+@keyframes bg{50%{box-shadow:0 0 0 3px var(--cy),0 0 40px var(--cy)}}
+/* banner and floats */
+#ban{position:absolute;left:0;right:0;top:30%;text-align:center;pointer-events:none;z-index:5}
+#ban .b1{font:900 clamp(34px,10vw,50px)/1.05 Rubik;color:#fff;padding:0 12px;text-shadow:0 0 3px #120a33,0 0 3px #120a33,0 4px 0 #120a33,0 0 28px var(--bc,var(--cy))}
+#ban .b2{display:inline-block;margin-top:10px;font:700 17px Rubik;background:rgba(10,6,30,.8);padding:6px 14px;border-radius:12px;border:1.5px solid rgba(255,255,255,.18)}
+#ban.go{animation:bn 3.4s ease forwards}
+@keyframes bn{0%{opacity:0;transform:scale(.6)}12%{opacity:1;transform:scale(1.06)}20%{transform:scale(1)}82%{opacity:1}100%{opacity:0;transform:translateY(-20px)}}
+#fts{position:absolute;left:0;right:0;top:24%;display:grid;justify-items:center;gap:6px;pointer-events:none;z-index:4}
+.ft{font:900 22px Rubik;color:#fff;text-shadow:0 0 3px #120a33,0 0 3px #120a33,0 3px 0 #120a33,0 0 18px var(--fc);animation:ftu 2.1s ease-out forwards;display:flex;align-items:center;gap:6px}
+.ft .ic{width:34px;height:34px}
+@keyframes ftu{0%{opacity:0;transform:translateY(16px) scale(.7)}15%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0;transform:translateY(-26px)}}
+#hint{position:absolute;left:0;right:0;bottom:31%;display:grid;justify-items:center;gap:6px;pointer-events:none;z-index:4}
+#hint .hb{font:900 18px Rubik;background:rgba(10,6,30,.82);padding:8px 16px;border-radius:14px;border:1.5px solid var(--cy)}
+#hint svg{width:70px;height:70px}
+.hx{animation:hx 1s ease-in-out infinite alternate}.hy{animation:hy .7s ease-in-out infinite alternate}
+@keyframes hx{from{transform:translateX(-26px)}to{transform:translateX(26px)}}
+@keyframes hy{from{transform:translateY(14px)}to{transform:translateY(-14px)}}
+#flash{position:absolute;inset:0;pointer-events:none;background:radial-gradient(transparent 40%,#ff2d6faa);opacity:0;z-index:3}
+#flash.go{animation:fla .45s}
+@keyframes fla{20%{opacity:1}100%{opacity:0}}
+/* results */
+#res{display:flex;flex-direction:column;justify-content:flex-start;background:linear-gradient(transparent,rgba(5,3,15,.65) 30%);pointer-events:auto;overflow:auto}
+.rc{padding:16px 14px;display:grid;gap:12px;animation:up .45s cubic-bezier(.2,1.2,.4,1)}
+@keyframes up{from{transform:translateY(60px);opacity:0}}
+.rstars{display:flex;justify-content:center;gap:8px}.rstars svg{width:50px;height:50px;fill:rgba(255,255,255,.15)}
+.rstars svg.on{fill:var(--am);filter:drop-shadow(0 0 10px var(--am));animation:st .5s cubic-bezier(.2,1.8,.4,1) backwards}
+.rstars svg.on:nth-child(2){animation-delay:.15s}.rstars svg.on:nth-child(3){animation-delay:.3s}
+@keyframes st{from{transform:scale(0) rotate(-40deg)}}
+.rt{text-align:center;font:900 30px/1.1 Rubik}
+.rcats{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+.rcat{display:grid;justify-items:center;gap:2px;font:700 13px Rubik}
+.rcat .ic{width:52px;height:52px;border-radius:16px;padding:3px;background:rgba(255,255,255,.06)}
+.rcat.ok .ic{background:#0e3c4f;box-shadow:0 0 0 2px var(--cy),0 0 14px #3ef2ff88}
+.rcat.no .ic{opacity:.35;filter:grayscale(.6)}
+.rcat.bad .ic{background:#4a1238;box-shadow:0 0 0 2px var(--pk)}
+.say{display:flex;align-items:center;gap:10px}
+.say>.ic{width:56px;flex:none}
+.say p{margin:0;flex:1;background:#fff;color:#140d3a;border-radius:16px 16px 16px 4px;padding:10px 12px;font:700 16px/1.35 Rubik}
+.ins{display:grid;gap:8px}
+.chip{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:16px;background:rgba(255,255,255,.07);border:1.5px solid rgba(255,255,255,.14);font:700 15px/1.3 Rubik}
+.chip .ic{width:40px;height:40px;flex:none;border-radius:12px;background:rgba(255,255,255,.08)}
+.chip .ar{font:900 18px Rubik;color:var(--am)}
+.chip.good{border-color:var(--lm);box-shadow:0 0 14px #b6ff4a55}
+.mi.gl{background:#3a0a14!important;box-shadow:0 0 0 2px #ff2244!important}
+.lvs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.lv{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:52px;padding:6px 10px;border-radius:14px;border:1.5px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);color:#fff;font:900 15px/1.1 Rubik;text-align:start}
+.lv small{display:block;font:700 12px Rubik;color:var(--mut)}
+.lv.on{border-color:var(--cy);background:#0e3c4f;box-shadow:0 0 14px #3ef2ff66}
+.lv.lk{opacity:.5}.lv>svg{width:14px;height:14px;fill:currentColor;flex:none}
+.lv .best svg{width:14px;height:14px}
+.xp{gap:14px}
+.xs{animation:xin .5s cubic-bezier(.2,1.2,.4,1) backwards;animation-delay:var(--d)}
+@keyframes xin{from{opacity:0;transform:translateY(18px)}}
+.xh{display:flex;align-items:center;gap:8px;font:900 17px Rubik;margin-bottom:6px}
+.num{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--am);color:#2a1a00;font:900 16px Rubik;flex:none}
+.grp{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 8px;border-radius:14px;background:rgba(255,255,255,.05);margin-top:6px}
+.grp b{width:62px;font:900 14px Rubik;flex:none}
+.gi{display:flex;align-items:center;gap:2px;font:900 13px Rubik}
+.gi.gl{color:#ff5470}
+.rule p{margin:0;background:#20163f;border:1.5px solid var(--am);border-radius:16px;padding:12px;font:700 16px/1.45 Rubik;box-shadow:0 0 18px #ffc23d33}
+.lvt{text-align:center;font:700 14px Rubik;color:var(--mut)}
+.mis{display:flex;align-items:center;gap:8px}
+.mis .mb{width:44px;height:44px;flex:none;border-radius:14px;border:1.5px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#fff;font:900 28px/1 Rubik;padding:0 0 4px}
+.mis .mb:active{transform:scale(.92)}
+.mis .mm{flex:1;text-align:center;display:grid;gap:5px;font:900 15px/1.1 Rubik}
+.mis .mm small{font:700 12px Rubik;color:var(--mut)}
+.dots{display:flex;gap:5px;justify-content:center;flex-wrap:wrap}
+.dots i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.22)}
+.dots i.ok{background:var(--lm)}
+.dots i.cur{outline:2px solid #fff;outline-offset:1.5px}
+.mlinks{display:flex;justify-content:center;align-items:center;gap:14px;flex-wrap:wrap}
+.lnk.nw{color:var(--cy);text-decoration:none;border:1.5px solid color-mix(in srgb,var(--cy) 60%,transparent);border-radius:14px;padding:6px 14px}
+.lnk.nw small{font:700 12px Rubik;opacity:.75}
+.lnk.nw.hot{background:color-mix(in srgb,var(--cy) 24%,transparent);animation:nwp 1.4s ease-in-out infinite}
+@keyframes nwp{50%{transform:scale(1.07)}}
+@media (prefers-reduced-motion:reduce){.lnk.nw.hot{animation:none}}
+.racts{grid-template-columns:1fr 1fr!important}
+.lnk{background:none;border:0;color:var(--mut);font:700 15px Rubik;text-decoration:underline;padding:6px;justify-self:center;min-height:44px}
+.soon{text-align:center;font:700 14px Rubik;color:var(--mut)}
+.layer#brief{display:flex;overflow:auto;background:rgba(10,6,30,.45);z-index:6}
+.layer#brief.hide{display:none}
+.bf{width:min(380px,100%);padding:18px 16px;display:grid;gap:12px;animation:bpop .4s cubic-bezier(.2,1.4,.4,1)}
+@keyframes bpop{from{transform:scale(.8);opacity:0}}
+.bt{display:flex;align-items:center;gap:10px;font:900 26px/1.1 Rubik}
+.bg1{margin:0;font:700 17px/1.4 Rubik}
+.brs{display:grid;gap:8px}
+.br{display:flex;align-items:center;gap:10px;padding:8px;border-radius:14px;background:rgba(255,255,255,.07);font:500 15px/1.35 Rubik}
+.br b{font-weight:900}.br.tip{border:1.5px solid var(--am)}
+.bico{width:48px;height:48px;flex:none;display:grid;place-items:center}.bico svg{width:42px;height:42px}.bico.star svg{fill:var(--am)}
+.bcube{flex:none;width:52px;display:grid;justify-items:center;gap:3px}
+.bcube .mi{width:44px;height:44px;border-radius:10px;border:2.5px solid var(--c);background:color-mix(in srgb,var(--c) 25%,transparent)}
+.bcube .mi svg{width:36px;height:36px}
+.bcube.cat{--c:var(--cy)}.bcube.not{--c:var(--pk)}.bcube.bad .mi{box-shadow:0 0 0 3px #ff2244}
+.bcube i{font:900 12px Rubik;font-style:normal;background:var(--c);color:#140d3a;border-radius:6px;padding:0 4px;white-space:nowrap}
+.btag{flex:none;width:76px;text-align:center;padding:6px 4px;border-radius:999px;background:var(--c);color:#140d3a;font:900 14px Rubik}
+.zpan{padding:10px;display:grid;gap:8px;pointer-events:auto}
+.zreq{display:flex;gap:8px;align-items:flex-start}.zreq .ic{width:40px;flex:none}.zreq p{margin:0;font:500 13px/1.35 Rubik}
+.zreq.big{background:rgba(255,255,255,.08);border-radius:14px;padding:8px}.zreq.big .ic{width:52px}.zreq.big p{font:700 15px/1.4 Rubik}
+.slots{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.slot{display:grid;justify-items:center;align-content:center;padding:4px 2px;border-radius:12px;border:2px dashed color-mix(in srgb,var(--c) 75%,transparent);font:900 14px/1.15 Rubik;min-height:46px;text-align:center}
+.slot small{font:700 12px Rubik;color:var(--mut)}.slot.on{border-style:solid;background:color-mix(in srgb,var(--c) 32%,transparent)}
+.br.col{flex-direction:column;align-items:stretch}
+.zrow{display:flex;align-items:center;justify-content:space-between;gap:8px;font:900 14px Rubik}
+.hook{display:flex;gap:3px}.hook i{width:18px;height:12px;border-radius:4px;background:rgba(255,255,255,.15)}.hook i.on{background:var(--pk);box-shadow:0 0 8px var(--pk)}
+.cad{min-height:48px;border-radius:14px;border:0;background:var(--am);color:#2a1a00;font:900 16px Rubik;padding:0 14px;box-shadow:0 4px 0 #b8861a;flex:none}
+.cad:active{transform:translateY(3px);box-shadow:0 1px 0 #b8861a}
+.mags{display:flex;gap:3px;align-items:center}.mags svg{width:26px;height:26px;color:var(--am)}.mags svg.off{opacity:.2}
+.bico.mags{width:auto}.bico.mags svg{width:22px;height:22px}
+.btag{white-space:normal;line-height:1.1;font-size:13px}
+.prod{display:grid;place-items:center}.prod svg{width:min(210px,58vw);height:auto;border-radius:16px;box-shadow:0 10px 30px #0007}
+.prow{display:grid;grid-template-columns:78px 1fr;gap:2px 8px;align-items:center;padding:6px 10px;border-radius:12px;background:rgba(255,255,255,.06);font:900 15px Rubik}
+.prow.ok{box-shadow:inset -4px 0 0 var(--lm)}.prow.no{box-shadow:inset -4px 0 0 #ff5470}
+.pq{color:var(--mut);font:700 13px Rubik}.pw{grid-column:2;font:700 13px Rubik;color:#ff8fa8}
+.trow{display:grid;gap:2px;padding:7px 10px;border-radius:12px;background:rgba(255,255,255,.06)}
+.trow b{font:900 14px Rubik}.trow span{font:500 14px Rubik;color:var(--mut)}.trow em{font:900 13px Rubik;font-style:normal}
+.trow.fell em,.trow.leak em{color:#ff5470}.trow.dodged em,.trow.reported em{color:var(--lm)}.trow.dodgedA em{color:var(--am)}
+.frow{display:flex;gap:8px;align-items:center;padding:7px 10px;border-radius:12px;background:rgba(255,255,255,.06);font:500 14px/1.35 Rubik}
+.frow .mk{flex:none;width:64px;text-align:center;font:900 12px Rubik;border-radius:8px;padding:3px 4px}
+.frow.t .mk{background:#1d4d2e;color:var(--lm)}.frow.h .mk{background:#4a1238;color:#ff8fa8}.frow.c .mk{background:#4a3a10;color:var(--am)}
+.zvis{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.zchip{padding:6px 10px;border-radius:12px;background:rgba(255,255,255,.08);font:700 13px Rubik;border:1.5px solid var(--c,rgba(255,255,255,.2))}
+.zn.on{background:color-mix(in srgb,var(--c) 34%,rgba(10,6,30,.75));box-shadow:0 0 16px color-mix(in srgb,var(--c) 60%,transparent)}
+.zn{flex-direction:column;gap:1px}.zn .best svg{width:10px;height:10px}
+.frs{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.07);font:900 15px Rubik}
+.frs .best svg{width:18px;height:18px}
+.layer#dec{display:flex;align-items:flex-start;justify-content:center;padding-top:calc(env(safe-area-inset-top) + 112px);z-index:5;background:rgba(10,6,30,.28)}
+.layer#dec.hide{display:none}
+.dcard{width:100%;padding:14px;display:grid;gap:12px;animation:bpop .3s cubic-bezier(.2,1.4,.4,1)}
+.dq{justify-self:center;font:900 22px Rubik;padding:6px 18px;border-radius:999px;background:var(--c);color:#fff;text-align:center}
+.dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;direction:ltr}
+.lb{direction:rtl;min-height:88px;border-radius:18px;border:3px solid var(--c,#fff);background:#fff;color:#1a1440;font:900 20px/1.2 Rubik;padding:8px 6px;box-shadow:0 5px 0 rgba(0,0,0,.35)}
+.lb:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.35)}
+.lb.bub{--c:#ff7ac0;font-size:16px;line-height:1.25}.lb.free{--c:#b6ff4a;background:rgba(255,255,255,.1);color:#fff;border-style:dashed;font-size:16px}
+.lb.chk{--c:#e8a200;background:#ffc23d;color:#2a1a00}.lb.tru{--c:#12b5cc;background:#3ef2ff;color:#062030}
+.lb small{display:block;font:700 12px Rubik;margin-top:4px}.lb:disabled{opacity:.45}
+.dfact{position:relative;background:#fff;color:#1a1440;border-radius:16px;padding:18px 12px 14px;font:900 21px/1.35 Rubik;text-align:center;border:3px solid #6a4cff}
+.stk{position:absolute;top:-14px;left:10px;background:#ffc23d;color:#2a1a00;font:900 13px Rubik;padding:3px 10px;border-radius:999px;transform:rotate(-6deg)}
+.cad.big{width:100%;min-height:58px;font-size:19px}
+.dh{text-align:center;font:700 14px Rubik;color:var(--mut)}
+#res>*{flex-shrink:0;margin-top:auto}
+#brief>.bf{margin:auto;flex-shrink:0}
+.dreq{display:flex;gap:10px;align-items:center;background:rgba(255,255,255,.1);border-radius:14px;padding:8px 10px;text-align:right}
+.dreq .ic{width:40px;flex:none}
+.dreq p{margin:0;font:700 15px/1.45 Rubik}
+@media (max-height:700px){.logo{font-size:clamp(56px,17vw,84px)}.tag1{display:none}#menu{gap:8px}.mcard{gap:6px;padding:10px 12px}.mrow .ic{width:44px}.cats .ic{width:34px;height:34px}.cats div{font-size:12px}.mis .mm small{display:none}.mis .mb{width:40px;height:40px}}
+@media (max-height:580px){.logo{font-size:clamp(44px,13vw,64px)}#mCats{display:none}.md{display:none}}
+.skill{display:flex;gap:10px;align-items:center;padding:10px;border-radius:18px;background:rgba(255,255,255,.07);border:1.5px solid rgba(255,255,255,.16)}
+.skill.good{border-color:var(--lm);box-shadow:0 0 18px #b6ff4a55}
+.skill>.ic{width:58px;flex:none}.skb{flex:1;display:grid;gap:6px}.sk1{font:900 19px/1.2 Rubik}
+.skr{display:flex;align-items:center;gap:4px;flex-wrap:wrap}.skr>span{font:700 13px Rubik;color:var(--mut);width:66px;flex:none}
+.skr .mi{background:#0e3c4f;box-shadow:0 0 0 1.5px var(--cy)}.skr.dim .mi{background:rgba(255,255,255,.06);box-shadow:none;opacity:.55}.skr.bad .mi{background:#4a1238;box-shadow:0 0 0 1.5px var(--pk)}
+.skr em{font-style:normal;color:var(--mut);font-size:14px}
+.rsc{display:flex;justify-content:center;gap:14px;font:700 15px Rubik;color:var(--mut)}
+.rsc b{color:var(--am)}
+.racts{display:grid;grid-template-columns:2fr 1fr;gap:10px}
+/* pause */
+#pause{display:grid;place-items:center;background:rgba(5,3,15,.6);pointer-events:auto}
+#pause .glass{padding:20px;display:grid;gap:12px;width:min(320px,86%);text-align:center}
+#pause h2{margin:0;font:900 30px Rubik}
+#toast{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);z-index:9;background:#fff;color:#140d3a;font:700 16px Rubik;padding:10px 18px;border-radius:999px;white-space:nowrap;box-shadow:0 8px 30px #0009}
+#rot{display:none;place-items:center;text-align:center;background:#0b0820;z-index:20;pointer-events:auto;font:900 20px Rubik;color:#fff}
+@media (orientation:landscape) and (max-height:480px){#rot{display:grid}}
+#fail{display:grid;place-items:center;text-align:center;padding:30px;background:#0b0820;pointer-events:auto}
+@keyframes pop{from{transform:scale(0)}}
+@keyframes fl{0%,18%,22%,54%,58%,100%{opacity:1}20%,56%{opacity:.55}}
+@media(prefers-reduced-motion:reduce){.logo,.hx,.hy,#ban.go,.ft,.mi,.rstars svg.on,.rc{animation-duration:.01s!important;animation-iteration-count:1!important}}
+</style>
+</head>
+<body>
+<div class="cab" id="cab">
+  <canvas id="gl" aria-label="עיר הבוטים: משחק ריצה"></canvas>
+  <div class="layer" id="load"><div><div class="lg">עיר<br>הבוטים</div><div class="bar"><i></i></div><div style="color:var(--mut)">בונים את העיר...</div></div></div>
+
+  <div class="layer hide" id="menu">
+    <div class="logo">עיר<br>הבוטים</div>
+    <div class="tag1">הבוטים כאן יודעים רק מה שאתם מלמדים אותם</div>
+    <div class="sp"></div>
+    <div class="glass mcard">
+      <div class="mrow"><span class="ic" id="pixA"></span><div><div class="mt" id="mTitle"></div><div class="md" id="mDesc"></div></div></div>
+      <div class="mis" id="mis"></div>
+      <div class="cats" id="mCats"></div>
+      <div class="lvs" id="lvs"></div>
+      <div class="zvis hide" id="zvis"></div>
+    </div>
+    <div class="mfoot"><button class="btn" id="play">יאללה, רצים!</button><button class="ib" id="cust" aria-label="עיצוב הבוט"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.4A5.6 5.6 0 0 0 23 9.8C23 5.5 18 2 12 2zM6.5 13a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3-4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3 4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z"/></svg></button><button class="ib" id="snd1" aria-label="צליל"></button></div>
+    <div class="zones" id="zones"></div>
+  </div>
+
+  <div class="layer hide" id="sheetL"><div class="glass sheet" role="dialog" aria-label="עיצוב הבוט"><h2>עיצוב הבוט</h2><div class="sws" id="sws"></div><div class="nms" id="nms"></div><input id="nmIn" maxlength="10" placeholder="או כתבו שם משלכם" aria-label="שם הבוט"><button class="btn" id="custOk">מוכן!</button></div></div>
+
+  <div class="layer hide" id="hud">
+    <div>
+      <div class="top"><div class="shd" id="shd" aria-label="מגינים"></div><div class="ph glass" id="ph"></div><div class="sc" id="sc">0</div><button class="ib" id="pz" aria-label="הפסקה"><svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1.5"/><rect x="14" y="5" width="4" height="14" rx="1.5"/></svg></button></div>
+      <div class="cnt hide" id="cnt"><span class="glass" id="cOk"></span><span class="glass" id="cBad"></span></div>
+    </div>
+    <div class="glass zpan hide" id="zpan"></div>
+    <div class="glass brain" id="brain"><span class="ic" id="bAv"></span><div class="brows"><div class="brow c1" id="bCat"></div><div class="brow c2" id="bNot"></div></div></div>
+  </div>
+  <div id="ban"></div><div id="fts"></div><div id="hint" class="hide"></div><div id="flash"></div>
+
+  <div class="layer hide" id="res"></div>
+  <div class="layer hide" id="brief"></div>
+  <div class="layer hide" id="dec"></div>
+  <div class="layer hide" id="pause"><div class="glass"><h2>הפסקה</h2><button class="btn" id="resume">ממשיכים</button><button class="btn ghost" id="quit">לתפריט</button><button class="btn ghost" id="snd2"></button></div></div>
+  <div class="layer" id="rot" aria-live="polite"><div><svg viewBox="0 0 64 64" width="72" height="72"><rect x="20" y="6" width="24" height="44" rx="5" fill="none" stroke="#3ef2ff" stroke-width="4"/><circle cx="32" cy="43" r="2.5" fill="#3ef2ff"/><path d="M8 40a24 24 0 0 0 18 18" fill="none" stroke="#ff4fb3" stroke-width="4" stroke-linecap="round"/><path d="M22 52l4 6-7 1" fill="none" stroke="#ff4fb3" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><p>סובבו את המכשיר לאורך כדי לשחק</p></div></div>
+  <div class="layer hide" id="fail"><div><div class="lg" style="font:700 56px Karantina,Rubik;color:#fff;text-shadow:0 0 20px var(--pk)">אופס</div><p id="failT">לא הצלחנו לטעון את עיר הבוטים במכשיר הזה.</p></div></div>
+</div>
+<script>
+setTimeout(()=>{if(!window.__ok){const f=document.getElementById('fail');f.classList.remove('hide');document.getElementById('load').classList.add('hide')}},20000);
+</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+{
+/* ================= basics ================= */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const K='botcity-v2';
+const ST={c:'#3ef2ff',n:'ביפ',muted:false,best:0,hi:0,tut:false,lv:1,unl:1,st:{}};
+try{Object.assign(ST,JSON.parse(localStorage.getItem(K)||'{}'))}catch(e){}
+ST.st=ST.st||{};if(ST.best&&!ST.st[1])ST.st[1]=ST.best;
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(ST))}catch(e){}};
+ST.mi=Object.assign({lab:0,shop:0,chat:0,doubt:0},ST.mi||{});ST.ms=Object.assign({lab:{},shop:{},chat:{},doubt:{}},ST.ms||{});ST.lst=ST.lst||{};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const show=(el,on)=>el.classList.toggle('hide',!on);
+const cab=$('#cab');
+function toast(t){const o=$('#toast');if(o)o.remove();const d=document.createElement('div');d.id='toast';d.textContent=t;cab.appendChild(d);setTimeout(()=>d.remove(),2000)}
+
+/* ================= sound ================= */
+let ac=null,sfxG,musG,noiseB;
+function A(){if(ST.muted)return null;try{if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();sfxG=ac.createGain();sfxG.gain.value=.9;sfxG.connect(ac.destination);const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2600;musG=ac.createGain();musG.gain.value=.55;musG.connect(lp).connect(ac.destination);noiseB=ac.createBuffer(1,ac.sampleRate*.5|0,ac.sampleRate);const d=noiseB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}if(ac.state==='suspended')ac.resume();return ac}catch(e){return null}}
+function tone(f,d,type,v,f2,t0,bus){const a=A();if(!a)return;const t=t0||a.currentTime,o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(bus||sfxG);o.start(t);o.stop(t+d+.05)}
+function nz(d,v,hp,t0,bus){const a=A();if(!a)return;const t=t0||a.currentTime,s=a.createBufferSource(),g=a.createGain(),f=a.createBiquadFilter();f.type='highpass';f.frequency.value=hp;s.buffer=noiseB;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(f).connect(g).connect(bus||sfxG);s.start(t);s.stop(t+d+.02)}
+const SFX={
+  tap:()=>tone(880,.06,'triangle',.08),
+  cat:()=>{tone(784,.09,'square',.06);setTimeout(()=>tone(1175,.12,'square',.06),70)},
+  not:()=>{tone(523,.09,'square',.06);setTimeout(()=>tone(392,.12,'square',.06),70)},
+  coin:()=>tone(1568,.07,'triangle',.06,2093),
+  jump:()=>tone(300,.22,'sine',.12,720),
+  lane:()=>nz(.08,.05,3000),
+  crash:()=>{nz(.35,.35,200);tone(110,.35,'sawtooth',.12,50)},
+  scan:()=>tone(1200,.08,'sine',.05,1800),
+  good:()=>[659,784,988,1319].forEach((f,i)=>setTimeout(()=>tone(f,.14,'triangle',.08),i*70)),
+  bad:()=>tone(160,.45,'sine',.18,560),
+  miss:()=>tone(520,.4,'triangle',.08,180),
+  win:()=>[523,659,784,1046,784,1046,1319].forEach((f,i)=>setTimeout(()=>tone(f,.18,'square',.05),i*110)),
+  up:()=>tone(200,.9,'sawtooth',.05,1600),
+  glitch:()=>{nz(.25,.25,1500);tone(90,.25,'square',.08,60)}
+};
+const MUS={on:false,next:0,step:0,iv:0};
+const m2f=m=>440*2**((m-69)/12);
+const BASS=[45,45,41,41,43,43,40,40],ARP=[69,72,76,81,76,72,69,72,65,69,72,77,72,69,65,69,67,71,74,79,74,71,67,71,64,68,71,76,71,68,64,68];
+function musStart(){const a=A();if(!a||MUS.on)return;MUS.on=true;MUS.next=a.currentTime+.08;MUS.step=0;MUS.iv=setInterval(()=>{if(!ac||ST.muted)return;const e=60/118/2;while(MUS.next<ac.currentTime+.25){const s=MUS.step,t=MUS.next;tone(m2f(ARP[s%32]),.11,'square',.022,0,t,musG);if(s%2===0)tone(m2f(BASS[(s>>2)%8]),.2,'sawtooth',.05,0,t,musG);if(s%4===0)tone(140,.14,'sine',.22,40,t,musG);if(s%4===2)nz(.04,.05,7000,t,musG);MUS.next+=e;MUS.step++}},60)}
+function musStop(){MUS.on=false;clearInterval(MUS.iv)}
+const say=()=>{};
+const IC={
+  on:'<svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  off:'<svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path d="M16 9l6 6M22 9l-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  star:'<svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 .9-5.2 4.8 1.4 7L12 17.8 5.8 21.2l1.4-7L2 9.4l7-.9z"/></svg>',
+  shield:'<svg viewBox="0 0 24 24"><path d="M12 2l8 3v6c0 5-3.4 9.4-8 11-4.6-1.6-8-6-8-11V5z"/></svg>',
+  lock:'<svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>',
+  mag:'<svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6" fill="none" stroke="currentColor" stroke-width="2.8"/><path d="M14.5 14.5l6 6" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg>',
+  hand:'<svg viewBox="0 0 64 64"><path d="M26 30V12a4 4 0 0 1 8 0v14l14 3c3 .6 5 3.4 4.4 6.4L50 50a6 6 0 0 1-6 5H32c-2 0-4-1-5-2.7l-9-14a4 4 0 0 1 6.5-4.6z" fill="#fff" stroke="#140d3a" stroke-width="3" stroke-linejoin="round"/></svg>'
+};
+const starsH=(n,cls='')=>[1,2,3].map(i=>IC.star.replace('<svg',`<svg class="${i<=n?'on':''} ${cls}"`)).join('');
+function drawSnd(){for(const id of['#snd1','#snd2']){const b=$(id);b.innerHTML=(ST.muted?IC.off:IC.on)+(id==='#snd2'?(ST.muted?' צליל כבוי':' צליל פועל'):'');b.setAttribute('aria-label',ST.muted?'להפעיל צליל':'להשתיק')}}
+function toggleSnd(){ST.muted=!ST.muted;save();drawSnd();if(ST.muted){musStop();}else{SFX.tap();if(G.phase!=='menu'&&G.phase!=='res')musStart()}}
+
+/* ================= 2D art (icons + 3D textures) ================= */
+const OL='#d9f3ff';
+const sv=(i,vb='0 0 100 100')=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}">${i}</svg>`;
+const tl=(d,c,w=7)=>`<path d="${d}" fill="none" stroke="${OL}" stroke-width="${w+4}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
+const wh=(y=48)=>`<path d="M42 ${y}L26 ${y-3}M42 ${y+2}L26 ${y+5}M58 ${y}L74 ${y-3}M58 ${y+2}L74 ${y+5}" stroke="${OL}" stroke-width="1.3" stroke-linecap="round" opacity=".9"/>`;
+function cat(c,eye,coll,flip){return sv(`<g${flip?' transform="translate(100 0) scale(-1 1)"':''}>${tl('M68 84C90 84 94 60 82 52',c)}<g fill="${c}" stroke="${OL}" stroke-width="2" stroke-linejoin="round"><ellipse cx="50" cy="72" rx="22" ry="19"/><path d="M34 34L37 12L49 27Z"/><path d="M66 34L63 12L51 27Z"/><circle cx="50" cy="42" r="18"/><ellipse cx="42" cy="89" rx="6" ry="4"/><ellipse cx="58" cy="89" rx="6" ry="4"/></g><path d="M38.5 28L38.8 18.5L45 25.8ZM61.5 28L61.2 18.5L55 25.8Z" fill="#ff8fb8"/>${coll?`<path d="M37 57Q50 63 63 57" fill="none" stroke="${coll}" stroke-width="4" stroke-linecap="round"/><circle cx="50" cy="61.5" r="2.6" fill="#ffd84d"/>`:''}<ellipse cx="43" cy="41" rx="2.8" ry="4" fill="${eye}"/><ellipse cx="57" cy="41" rx="2.8" ry="4" fill="${eye}"/><circle cx="44" cy="39.4" r="1" fill="#fff"/><circle cx="58" cy="39.4" r="1" fill="#fff"/><path d="M47.5 46.5h5l-2.5 3z" fill="#ff7aa8"/>${wh()}</g>`)}
+function dog(c,c2,ear){return sv(`${tl('M70 76C84 70 86 56 80 47',c)}<g fill="${c}" stroke="${OL}" stroke-width="2"><ellipse cx="50" cy="72" rx="22" ry="19"/><circle cx="50" cy="40" r="17"/><ellipse cx="42" cy="89" rx="6" ry="4"/><ellipse cx="58" cy="89" rx="6" ry="4"/></g><g fill="${ear}" stroke="${OL}" stroke-width="2"><ellipse cx="33" cy="43" rx="7" ry="13" transform="rotate(18 33 43)"/><ellipse cx="67" cy="43" rx="7" ry="13" transform="rotate(-18 67 43)"/></g><ellipse cx="50" cy="50" rx="10" ry="7" fill="${c2}"/><ellipse cx="50" cy="46" rx="4.2" ry="3" fill="#120f1e"/><circle cx="44" cy="36" r="3.4" fill="#fff"/><circle cx="56" cy="36" r="3.4" fill="#fff"/><circle cx="44.5" cy="36.6" r="1.9" fill="#120f1e"/><circle cx="56.5" cy="36.6" r="1.9" fill="#120f1e"/><ellipse cx="50" cy="57.5" rx="3" ry="3.6" fill="#ff7aa8"/>`)}
+function pump(){return sv(`${tl('M50 32C49 24 52 17 57 14','#3f9e4c',5)}<g stroke="${OL}" stroke-width="2"><path d="M53 24C60 16 71 20 69 27C62 30 57 28 53 24Z" fill="#5ad16b"/><ellipse cx="34" cy="62" rx="18" ry="23" fill="#e8711a"/><ellipse cx="66" cy="62" rx="18" ry="23" fill="#e8711a"/><ellipse cx="50" cy="62" rx="17" ry="25" fill="#ff9a3c"/></g>`)}
+function bot2(c,m='n'){const E={n:`<rect x="37" y="37" width="7" height="11" rx="3.5" fill="${c}"/><rect x="56" y="37" width="7" height="11" rx="3.5" fill="${c}"/><path d="M44 51q6 4 12 0" fill="none" stroke="${c}" stroke-width="2.5" stroke-linecap="round"/>`,h:`<path d="M36 46q4.5-8 9 0M55 46q4.5-8 9 0" fill="none" stroke="${c}" stroke-width="3.5" stroke-linecap="round"/><path d="M43 50q7 6 14 0" fill="none" stroke="${c}" stroke-width="2.5" stroke-linecap="round"/>`,o:`<circle cx="41" cy="42" r="4.5" fill="${c}"/><circle cx="59" cy="42" r="2.6" fill="${c}"/><path d="M42 52q4-3 8 0t8 0" fill="none" stroke="${c}" stroke-width="2.5" stroke-linecap="round"/>`,t:`<g fill="${c}"><circle cx="40" cy="43" r="3"/><circle cx="50" cy="43" r="3"/><circle cx="60" cy="43" r="3"/></g>`};
+  return sv(`<line x1="50" y1="22" x2="50" y2="10" stroke="${c}" stroke-width="3"/><circle cx="50" cy="8" r="5" fill="${c}"/><rect x="13" y="36" width="8" height="15" rx="3" fill="${c}"/><rect x="79" y="36" width="8" height="15" rx="3" fill="${c}"/><rect x="20" y="22" width="60" height="42" rx="15" fill="#1b1840" stroke="${c}" stroke-width="3"/><rect x="27" y="29" width="46" height="28" rx="9" fill="#07061a"/>${E[m]||E.n}<path d="M31 73Q18 80 20 93M69 73Q82 80 80 93" fill="none" stroke="${c}" stroke-width="4" stroke-linecap="round"/><circle cx="20" cy="95" r="4.5" fill="${c}"/><circle cx="80" cy="95" r="4.5" fill="${c}"/><rect x="30" y="66" width="40" height="32" rx="10" fill="#1b1840" stroke="${c}" stroke-width="3"/><circle cx="50" cy="82" r="7" fill="${c}"/><rect x="33" y="101" width="34" height="11" rx="5.5" fill="#1b1840" stroke="${c}" stroke-width="3"/>`,'0 0 100 120')}
+function pix(){const c='#c9a8ff';return sv(`<circle cx="50" cy="15" r="10" fill="${c}" stroke="#fff" stroke-width="2"/><rect x="20" y="22" width="60" height="42" rx="15" fill="#2a2150" stroke="${c}" stroke-width="3"/><rect x="27" y="29" width="46" height="28" rx="9" fill="#07061a"/><circle cx="40" cy="42" r="7" fill="none" stroke="#fff" stroke-width="2"/><circle cx="60" cy="42" r="7" fill="none" stroke="#fff" stroke-width="2"/><path d="M47 42h6" stroke="#fff" stroke-width="2"/><circle cx="40" cy="42" r="2.6" fill="${c}"/><circle cx="60" cy="42" r="2.6" fill="${c}"/><path d="M31 74Q19 82 22 94M69 74Q81 82 78 94" fill="none" stroke="${c}" stroke-width="4" stroke-linecap="round"/><rect x="30" y="66" width="40" height="34" rx="10" fill="#2a2150" stroke="${c}" stroke-width="3"/><path d="M26 66H74L50 92Z" fill="#ff4fb3" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><rect x="33" y="102" width="34" height="11" rx="5.5" fill="#2a2150" stroke="${c}" stroke-width="3"/>`,'0 0 100 120')}
+/* ---- colourable art for the lab pool ---- */
+const CP={orange:'#ff9a3c',black:'#1f1c2e',white:'#f4f2ff',gray:'#9aa0b5',brown:'#b5733f',golden:'#f2c14e',blue:'#4a8cff',red:'#ff4a4a',yellow:'#ffd84d',purple:'#a070ff',green:'#4cc85e',pink:'#ff8fc0'};
+const mixC=(h,k)=>{const n=parseInt(h.slice(1),16),r=n>>16,g=n>>8&255,b=n&255,t=k>0?255:0,a=Math.abs(k);const f=v=>Math.round(v+(t-v)*a).toString(16).padStart(2,'0');return '#'+f(r)+f(g)+f(b)};
+const dk=c=>c==='black';
+function foxA(k){const o=CP[k],ch=k==='white'?'#ffffff':'#fff7ee',ft=dk(k)?'#55506e':'#3a2418',tip=dk(k)?'#55506e':'#2a1a14',ey=dk(k)?'#ffd84d':'#1a1420';return sv(`<g stroke="${OL}" stroke-width="2" stroke-linejoin="round"><ellipse cx="79" cy="68" rx="9" ry="21" transform="rotate(35 79 68)" fill="${o}"/><ellipse cx="88" cy="55" rx="5" ry="7" transform="rotate(35 88 55)" fill="${ch}"/><ellipse cx="48" cy="72" rx="20" ry="18" fill="${o}"/><path d="M33 34L35 11L47 28Z" fill="${o}"/><path d="M67 34L65 11L53 28Z" fill="${o}"/><path d="M29 30Q50 22 71 30Q67 46 50 61Q33 46 29 30Z" fill="${o}"/><ellipse cx="42" cy="89" rx="5.5" ry="3.6" fill="${ft}"/><ellipse cx="55" cy="89" rx="5.5" ry="3.6" fill="${ft}"/></g><ellipse cx="48" cy="76" rx="10" ry="10" fill="${ch}"/><path d="M37 41Q50 46 63 41Q57 52 50 60Q43 52 37 41Z" fill="${ch}"/><path d="M34 19L35 11L39 17ZM66 19L65 11L61 17Z" fill="${tip}"/><circle cx="50" cy="58" r="2.8" fill="#1a1420"/><ellipse cx="42" cy="36" rx="2.4" ry="3.4" fill="${ey}"/><ellipse cx="58" cy="36" rx="2.4" ry="3.4" fill="${ey}"/>${wh(53)}`)}
+function rabA(k){const w=CP[k],ey=dk(k)?'#ffd84d':'#26213b';return sv(`<g fill="${w}" stroke="${OL}" stroke-width="2"><ellipse cx="42" cy="21" rx="6" ry="17" transform="rotate(-8 42 21)"/><ellipse cx="58" cy="21" rx="6" ry="17" transform="rotate(8 58 21)"/></g><ellipse cx="42" cy="22" rx="2.6" ry="11" transform="rotate(-8 42 22)" fill="#ffb3cf"/><ellipse cx="58" cy="22" rx="2.6" ry="11" transform="rotate(8 58 22)" fill="#ffb3cf"/><g fill="${w}" stroke="${OL}" stroke-width="2"><circle cx="72" cy="81" r="7" fill="${k==='white'?w:mixC(w,.55)}"/><ellipse cx="50" cy="74" rx="20" ry="17"/><circle cx="50" cy="45" r="15"/><ellipse cx="42" cy="90" rx="6" ry="3.6"/><ellipse cx="58" cy="90" rx="6" ry="3.6"/></g><circle cx="44" cy="43" r="2.6" fill="${ey}"/><circle cx="56" cy="43" r="2.6" fill="${ey}"/><ellipse cx="50" cy="49" rx="2.4" ry="1.8" fill="#ff7aa8"/><rect x="48" y="52" width="4" height="4" rx="1" fill="#fff" stroke="#bbb" stroke-width=".8"/>${wh(50)}`)}
+function frogA(k){const g=CP[k],bl=mixC(g,.55),mo=mixC(g,-.55);return sv(`<g fill="${g}" stroke="${OL}" stroke-width="2"><ellipse cx="25" cy="76" rx="12" ry="8"/><ellipse cx="75" cy="76" rx="12" ry="8"/><ellipse cx="50" cy="64" rx="26" ry="19"/><circle cx="36" cy="45" r="10"/><circle cx="64" cy="45" r="10"/><ellipse cx="40" cy="85" rx="6" ry="3.5"/><ellipse cx="60" cy="85" rx="6" ry="3.5"/></g><ellipse cx="50" cy="70" rx="15" ry="10" fill="${bl}"/><circle cx="36" cy="45" r="5.5" fill="#fff"/><circle cx="64" cy="45" r="5.5" fill="#fff"/><circle cx="36" cy="46" r="2.8" fill="#1a1420"/><circle cx="64" cy="46" r="2.8" fill="#1a1420"/><path d="M37 59Q50 68 63 59" fill="none" stroke="${mo}" stroke-width="2.5" stroke-linecap="round"/>${k==='red'||k==='blue'||k==='yellow'?`<g fill="${mo}" opacity=".55"><circle cx="40" cy="60" r="2.5"/><circle cx="62" cy="62" r="3"/><circle cx="30" cy="75" r="2.2"/><circle cx="70" cy="74" r="2.2"/></g>`:''}`)}
+function birdA(k){const b=CP[k],wg=mixC(b,dk(k)?.18:-.18),ey=dk(k)?'#ffd84d':'#fff';return sv(`<path d="M49 72L47 90M58 71L60 90M43 90h8M56 90h8" stroke="#ffb84d" stroke-width="2.6" stroke-linecap="round"/><g fill="${b}" stroke="${OL}" stroke-width="2" stroke-linejoin="round"><path d="M70 56L95 48L92 68Z"/><ellipse cx="54" cy="60" rx="23" ry="15" transform="rotate(-12 54 60)"/><path d="M45 55Q62 47 77 59Q61 66 45 61Z" fill="${wg}"/><circle cx="32" cy="44" r="12"/></g><path d="M22 41L7 47L22 51Z" fill="#ffb84d" stroke="${OL}" stroke-width="1.5"/><circle cx="30" cy="41" r="3.2" fill="${ey}"/><circle cx="29.5" cy="41" r="1.7" fill="#111"/>${k==='black'?'':`<ellipse cx="44" cy="64" rx="9" ry="6" fill="${mixC(b,.45)}" opacity=".8"/>`}`)}
+function mouseA(k){const m=CP[k],ey=dk(k)?'#ffd84d':'#1a1420';return sv(`${tl('M68 80C88 84 96 70 88 60',mixC(m,dk(k)?.25:-.1),3.5)}<g fill="${m}" stroke="${OL}" stroke-width="2" stroke-linejoin="round"><circle cx="33" cy="30" r="13"/><circle cx="67" cy="30" r="13"/><ellipse cx="50" cy="72" rx="21" ry="17"/><path d="M30 46Q50 26 70 46Q64 66 50 68Q36 66 30 46Z"/><ellipse cx="41" cy="89" rx="6" ry="3.6"/><ellipse cx="59" cy="89" rx="6" ry="3.6"/></g><circle cx="33" cy="30" r="7.5" fill="#ffb3cf"/><circle cx="67" cy="30" r="7.5" fill="#ffb3cf"/><circle cx="50" cy="64" r="3.4" fill="#ff7aa8"/><circle cx="43" cy="49" r="3" fill="${ey}"/><circle cx="57" cy="49" r="3" fill="${ey}"/><circle cx="43.8" cy="48" r="1" fill="#fff"/><circle cx="57.8" cy="48" r="1" fill="#fff"/><path d="M44 63L28 60M44 65L28 68M56 63L72 60M56 65L72 68" stroke="${OL}" stroke-width="1.3" stroke-linecap="round"/>`)}
+function batA(k){const b=CP[k],wg=mixC(b,dk(k)?.12:-.2),ey=dk(k)?'#ffd84d':'#fff';return sv(`<g fill="${wg}" stroke="${OL}" stroke-width="2" stroke-linejoin="round"><path d="M44 50Q26 34 6 40Q12 48 10 58Q18 54 22 62Q28 56 34 64Q38 56 46 60Z"/><path d="M56 50Q74 34 94 40Q88 48 90 58Q82 54 78 62Q72 56 66 64Q62 56 54 60Z"/></g><g fill="${b}" stroke="${OL}" stroke-width="2" stroke-linejoin="round"><path d="M38 34L36 16L47 28Z"/><path d="M62 34L64 16L53 28Z"/><ellipse cx="50" cy="62" rx="12" ry="16"/><circle cx="50" cy="38" r="13"/></g><circle cx="45" cy="37" r="3" fill="${ey}"/><circle cx="55" cy="37" r="3" fill="${ey}"/><circle cx="45" cy="37.5" r="1.4" fill="#111"/><circle cx="55" cy="37.5" r="1.4" fill="#111"/><path d="M46 45l1.5 3 1.5-3M51 45l1.5 3 1.5-3" fill="#fff"/><path d="M45 78l-2 6M55 78l2 6" stroke="${OL}" stroke-width="2.4" stroke-linecap="round"/>`)}
+function fishA(k){const f=CP[k],fn=mixC(f,-.25),st=mixC(f,.5);return sv(`<g stroke="${OL}" stroke-width="2" stroke-linejoin="round"><path d="M70 50L94 32Q88 50 94 68Z" fill="${fn}"/><path d="M40 34Q50 18 64 32Z" fill="${fn}"/><path d="M46 66Q54 78 62 66Z" fill="${fn}"/><ellipse cx="46" cy="50" rx="30" ry="19" fill="${f}"/></g><path d="M52 34Q46 50 52 66M62 36Q56 50 62 64" stroke="${st}" stroke-width="4" fill="none" stroke-linecap="round" opacity=".9"/><circle cx="28" cy="46" r="6" fill="#fff"/><circle cx="27" cy="46" r="3.2" fill="#111"/><path d="M17 55Q21 58 25 55" stroke="${mixC(f,-.5)}" stroke-width="2" fill="none" stroke-linecap="round"/><g fill="#fff" opacity=".85"><circle cx="20" cy="26" r="3"/><circle cx="12" cy="16" r="2"/></g>`)}
+function ballA(k){const b=CP[k],s=k==='yellow'?'#ff8a2b':'#ffffff';return sv(`<ellipse cx="50" cy="90" rx="22" ry="4" fill="#000" opacity=".18"/><circle cx="50" cy="52" r="34" fill="${b}" stroke="${OL}" stroke-width="2.5"/><path d="M50 18Q26 52 50 86M50 18Q74 52 50 86" fill="none" stroke="${s}" stroke-width="5" opacity=".9"/><path d="M17 46Q50 60 83 46" fill="none" stroke="${s}" stroke-width="5" opacity=".9"/><ellipse cx="36" cy="34" rx="8" ry="5" transform="rotate(-35 36 34)" fill="#fff" opacity=".7"/>`)}
+function appleA(k){const a=CP[k],lf=k==='green'?'#2f8f40':'#4cc85e';return sv(`<path d="M50 30Q48 18 54 10" stroke="#7a4a26" stroke-width="5" stroke-linecap="round" fill="none"/><path d="M54 22Q66 8 78 16Q70 30 54 22Z" fill="${lf}" stroke="${OL}" stroke-width="2"/><path d="M50 30C36 20 14 26 15 52C16 76 34 92 50 84C66 92 84 76 85 52C86 26 64 20 50 30Z" fill="${a}" stroke="${OL}" stroke-width="2.5"/><ellipse cx="32" cy="46" rx="6" ry="11" transform="rotate(20 32 46)" fill="#fff" opacity=".55"/>`)}
+function tomatoA(k){const t=CP[k];return sv(`<ellipse cx="50" cy="58" rx="36" ry="30" fill="${t}" stroke="${OL}" stroke-width="2.5"/><path d="M38 40Q44 60 40 82M62 40Q56 60 60 82" stroke="${mixC(t,-.15)}" stroke-width="3" fill="none" opacity=".7"/><path d="M50 32L58 22L60 32L72 30L64 38L70 44L58 41L50 48L42 41L30 44L36 38L28 30L40 32L42 22Z" fill="#3aa65a" stroke="${OL}" stroke-width="1.5" stroke-linejoin="round"/><path d="M50 32V20" stroke="#2f8f40" stroke-width="4" stroke-linecap="round"/><ellipse cx="30" cy="54" rx="5" ry="9" transform="rotate(20 30 54)" fill="#fff" opacity=".5"/>`)}
+const EYE={black:'#c8ff5a',white:'#3a6cff'},COLL=['#3ef2ff','#ff4fb3','#b6ff4a','#ffc23d'];
+function catA(k){const c=CP[k],i=Object.keys(CP).indexOf(k)%4;return cat(c,EYE[k]||'#26213b',COLL[i],k==='white')}
+function dogA(k){const c=k==='black'?'#24212f':CP[k];return k==='black'?dog('#24212f','#4a4560','#16141f'):dog(c,mixC(c,.45),mixC(c,-.3))}
+
+/* ================= data: lab mission pool ================= */
+const SP={cat:{s:'חתול',p:'חתולים',g:0,f:['pointy','long',1,4,'short'],a:catA},dog:{s:'כלב',p:'כלבים',g:0,f:['floppy','long',0,4,'long'],a:dogA},fox:{s:'שועל',p:'שועלים',g:0,f:['pointy','long',1,4,'long'],a:foxA},
+  rabbit:{s:'ארנב',p:'ארנבים',g:0,f:['long','short',1,4,'short'],a:rabA},mouse:{s:'עכבר',p:'עכברים',g:0,f:['round','long',1,4,'short'],a:mouseA},bird:{s:'ציפור',p:'ציפורים',g:1,f:['none','short',0,2,'beak'],a:birdA},
+  bat:{s:'עטלף',p:'עטלפים',g:0,f:['pointy','short',0,2,'short'],a:batA},fish:{s:'דג',p:'דגים',g:0,f:['none','fin',0,0,'short'],a:fishA},frog:{s:'צפרדע',p:'צפרדעים',g:1,f:['none','none',0,4,'short'],a:frogA},
+  ball:{s:'כדור',p:'כדורים',g:0,f:['none','none',0,0,'none'],a:ballA,v:'התפזרו'},apple:{s:'תפוח',p:'תפוחים',g:0,f:['none','stem',0,0,'none'],a:appleA,v:'התגלגלו'},tomato:{s:'עגבנייה',p:'עגבניות',g:1,f:['none','leaf',0,0,'none'],a:tomatoA},pumpkin:{s:'דלעת',p:'דלעות',g:1,f:['none','stem',0,0,'none'],a:()=>pump()}};
+const CW={orange:['כתום','כתומה'],black:['שחור','שחורה'],white:['לבן','לבנה'],gray:['אפור','אפורה'],brown:['חום','חומה'],golden:['זהוב','זהובה'],blue:['כחול','כחולה'],red:['אדום','אדומה'],yellow:['צהוב','צהובה'],purple:['סגול','סגולה'],green:['ירוק','ירוקה'],pink:['ורוד','ורודה']};
+const OWN={pix:'גברת פיקסל',volt:'פרופסור וולט',post:'הדוור בוטי',coach:'המאמנת זינוק'};
+/* each mission: the target species, 4 lost ones (M = the common one), look-alikes L, far decoys D, and X = something never shown in training */
+const LMIS=[
+  {sp:'cat',who:'pix',lost:[['orange',"ג'ינג'י"],['black','פחם'],['white','שלג'],['gray','ענן']],L:['fox:orange','rabbit:white','dog:black'],D:['pumpkin:orange','frog:green','bird:black'],X:'dog:brown'},
+  {sp:'dog',who:'volt',lost:[['brown','שוקו'],['black','פלפל'],['white','שלגי'],['golden','זהבי']],L:['fox:brown','fox:white','cat:black'],D:['ball:brown','frog:green','bird:black'],X:'cat:gray'},
+  {sp:'bird',who:'post',lost:[['blue','תכלת'],['red','דובדבנית'],['yellow','לימונית'],['black','פחמית']],L:['fish:blue','bat:black','frog:red'],D:['ball:blue','mouse:gray','apple:red'],X:'rabbit:white'},
+  {sp:'fish',who:'pix',lost:[['orange','גזרי'],['blue','כחלי'],['yellow','זהבון'],['purple','סגלגל']],L:['ball:orange','bird:yellow','frog:blue'],D:['pumpkin:orange','mouse:gray','apple:red'],X:'bat:black'},
+  {sp:'rabbit',who:'volt',lost:[['white','פתית'],['brown','קינמון'],['gray','אבק'],['black','שחרחר']],L:['cat:white','mouse:gray','dog:brown'],D:['ball:white','frog:green','bird:black'],X:'fox:brown'},
+  {sp:'mouse',who:'post',lost:[['gray','פיצי'],['white','שלגון'],['brown','קקאו'],['black','צל']],L:['cat:gray','rabbit:brown','bat:black'],D:['ball:gray','frog:green','bird:black'],X:'fish:orange'},
+  {sp:'frog',who:'pix',lost:[['green','קפצונית'],['red','תותית'],['blue','כחולית'],['yellow','בננה']],L:['fish:green','bird:blue','apple:red'],D:['ball:green','mouse:gray','bat:black'],X:'cat:orange'},
+  {sp:'ball',who:'coach',lost:[['red','בום'],['blue','גלגלון'],['yellow','שמשון'],['green','דשאי']],L:['apple:red','fish:yellow','frog:blue'],D:['tomato:red','mouse:gray','bird:blue'],X:'pumpkin:orange'},
+  {sp:'fox',who:'volt',lost:[['orange','אש'],['white','כפור'],['gray','ערפל'],['black','פחמון']],L:['cat:orange','dog:gray','cat:white'],D:['pumpkin:orange','frog:green','bird:black'],X:'rabbit:brown'},
+  {sp:'apple',who:'post',lost:[['red','תפוחי'],['green','ירקון'],['yellow','דבשי'],['pink','ורדון']],L:['tomato:red','ball:yellow','frog:green'],D:['ball:red','mouse:gray','bird:green'],X:'pumpkin:orange'}];
+/* items are made on demand from "species:colour" */
+let LM=null;
+const IT0={};
+const IT=new Proxy(IT0,{get(o,id){if(typeof id!=='string')return undefined;if(!o[id]){const[s,c]=id.split(':'),S=SP[s];if(!S||!CW[c])return undefined;const a=CW[c][S.g],F=S.f;
+  o[id]={sp:s,c,g:S.g,n:`${S.s} ${a}`,d:`ה${S.s} ה${a}`,l:`ל${S.s} ה${a}`,f:{c,e:F[0],t:F[1],w:F[2],lg:F[3],s:F[4]},a:()=>S.a(c),get cat(){return LM&&s===LM.sp?1:0},get pet(){const p=LM&&s===LM.sp&&LM.lost.find(x=>x[0]===c);return p?p[1]:this.n}}}return o[id]}});
+/* track templates. M = the common target, R1..R3 = rarer targets, L = look-alikes, D = far decoys, X = never trained, "!" = wrong label */
+const ROWS_T=[['','M',''],['C','M','C'],['L3','M','R3'],['W','C','L2'],['','B',''],['R1','M','W'],['','C','D2'],['B','B','B'],['L1','M','R2'],['W','M','C'],['D1','','M'],['M','D3','W'],['C','M','L3'],['R2','W','L1'],['B','M','B'],['M','R3','D1'],['L2','M','R1'],['W','C','W'],['D2','M',''],['','M','']];
+const MIS_T=[['M',1],['L1',-1],['R1',1],['D1',-1],['L2',1],['R2',-1],['D3',1],['R3',-1],['X',1]];
+const ROWS2_T=[['','M',''],['R1','C','X!'],['W','R2','L1'],['L3','B','R3'],['','M!','L2'],['D1','W','R1'],['B','B','B'],['L1!','M','D3'],['R2','X','W'],['C','L2!','D2'],['R3','C','D1'],['W','R1!','M'],['L3','R2','B'],['L1','W','D1!'],['M','D2','C'],['B','R1','B'],['X!','C','R2'],['','M','']];
+const MIS2_T=[['X',1],['R1',-1],['L1',1],['M',-1],['L2',1],['R2',-1],['D1',1],['R3',-1],['L3',1]];
+let LV={};
+const MAXLV=2;
+function setLab(i){const m=LMIS[i],S=SP[m.sp],T={M:`${m.sp}:${m.lost[0][0]}`,R1:`${m.sp}:${m.lost[1][0]}`,R2:`${m.sp}:${m.lost[2][0]}`,R3:`${m.sp}:${m.lost[3][0]}`,L1:m.L[0],L2:m.L[1],L3:m.L[2],D1:m.D[0],D2:m.D[1],D3:m.D[2],X:m.X};
+  const ex=rs=>rs.map(r=>r.map(k=>{if(!k||k==='C'||k==='W'||k==='B')return k;const gl=k.endsWith('!');return T[gl?k.slice(0,-1):k]+(gl?'!':'')})),em=ms=>ms.map(([k,s])=>[T[k],s]);
+  LM={...m,i,S,T,tg:[T.M,T.R1,T.R2,T.R3],ids:[...new Set(Object.values(T))],own:OWN[m.who]};
+  LV={1:{rows:ex(ROWS_T),mis:em(MIS_T),name:'דוגמאות חסרות',b1:'אוספים דוגמאות!',b2:`עברו דרך קוביות. כחול = ${S.s}, ורוד = לא ${S.s}`,card:`ה${S.p} של ${LM.own} ${S.v||'ברחו'}!`,cardD:n=>`אמנו את ${n} לזהות ${S.p}, ושלחו אותו לחפש.`,rule:'בינה מלאכותית לומדת רק מהדוגמאות שנותנים לה. כשחסרים בדוגמאות סוגים מסוימים, היא טועה בדיוק עליהם. לזה קוראים הטיה.'},
+    2:{rows:ex(ROWS2_T),mis:em(MIS2_T),name:'נתונים מקולקלים',b1:'וירוס בלבל תוויות!',b2:'לפני שאוספים, בדקו שהתמונה מתאימה לתווית',card:'וירוס בלבל את התוויות!',cardD:n=>`חלק מהקוביות מסומנות לא נכון. אספו ל${n} רק דוגמאות נכונות.`,rule:'בינה מלאכותית לומדת גם את הטעויות שבדוגמאות. מספיקה תווית שגויה אחת כדי לבלבל אותה. לכן בודקים את הנתונים לפני שמאמנים.'}};
+  if(typeof makeTags==='function'&&TAG.cat)makeTags()}
+const labW=l=>l==='cat'?LM.S.s:'לא '+LM.S.s;
+const MROAD=[['C','',''],['','W','C'],['','C',''],['B','B','B'],['C','','W'],['','C','B'],['W','','C'],['','C',''],['C','W','']];
+const FW={c:4,e:1,t:1,w:1,lg:1,s:1};
+const dist=(a,b)=>{let d=0;for(const k in FW)if(a.f[k]!==b.f[k])d+=FW[k];return d};
+const TH=3;
+function classify(id,mem){if(!mem.length)return{v:'unk',near:[]};const it=IT[id];let best=1e9,near=[];for(const m of mem){const d=dist(it,IT[m.id]);if(d<best){best=d;near=[m]}else if(d===best)near.push(m)}if(best>TH)return{v:'unk',near,d:best};const labs=new Set(near.map(m=>m.lab));return{v:labs.size>1?'unsure':near[0].lab,near,d:best}}
+const COLS=[['#3ef2ff','טורקיז'],['#ff4fb3','ורוד'],['#b6ff4a','ליים'],['#ffc23d','ענבר'],['#a78bff','סגול']];
+const NAMES=['ביפ','זיגי','נובה','בולט','פיקסי'];
+const ZONES=[['מעבדת האימון','#3ef2ff',1],['סדנת ההוראות','#ffc23d'],["מגדל הצ'אט",'#ff4fb3'],['מסלול הספק','#b6ff4a']];
+
+/* ================= renderer and scene ================= */
+const cv=$('#gl');
+let R;
+try{R=new THREE.WebGLRenderer({canvas:cv,antialias:false,powerPreference:'high-performance'})}catch(e){$('#fail').classList.remove('hide');$('#failT').textContent='המכשיר הזה לא מציג גרפיקה תלת־ממדית. נסו בדפדפן אחר.';$('#load').classList.add('hide');throw e}
+let PR=Math.min(devicePixelRatio||1,1.6);R.setPixelRatio(PR);R.toneMapping=THREE.NoToneMapping;
+const scene=new THREE.Scene();
+const FOGC=0xead8f2;scene.fog=new THREE.FogExp2(FOGC,.0115);
+const cam=new THREE.PerspectiveCamera(62,1,.1,420);
+const comp=new EffectComposer(R);comp.addPass(new RenderPass(scene,cam));
+const bloom=new UnrealBloomPass(new THREE.Vector2(256,256),.8,.38,.6);comp.addPass(bloom);comp.addPass(new OutputPass());
+let useBloom=false;
+const SRGB=THREE.SRGBColorSpace;
+const ctex=(c,rep)=>{const t=new THREE.CanvasTexture(c);t.colorSpace=SRGB;if(rep){t.wrapS=t.wrapT=THREE.RepeatWrapping}return t};
+const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return[c,c.getContext('2d')]};
+function rr(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
+let seed=11;const rnd=()=>(seed=(seed*9301+49297)%233280)/233280;
+const NEON=['#3ef2ff','#ff4fb3','#ffc23d','#b6ff4a','#a78bff'];
+
+/* sky: bright sunset */
+const PAST=['#ffd1e4','#cfe0ff','#ddd0ff','#cff3e8','#ffe2c4'],SIGNC=['#6a4cff','#ff4fa0','#00a3bf','#ff8a2b','#3aa65a'];
+const SKIES={lab:['#6fa6ff','#aab3ff','#f3b9e0','#ffd9c7','#f2dcf5'],shop:['#ff9f5a','#ffc27a','#ffe0a8','#fff0d2','#f7e6ee'],chat:['#b46bff','#ea86d8','#ffb3d9','#ffd8e8','#f6e2f2'],doubt:['#3fb9c9','#7fd8c6','#c4efd6','#eef7d6','#e6f2ec']};
+const skyCv=mk(4,256),skyTex=ctex(skyCv[0]);scene.background=skyTex;
+function setSky(k){const s=SKIES[k]||SKIES.lab,g=skyCv[1],gr=g.createLinearGradient(0,0,0,256);[0,.45,.7,.85,1].forEach((p,i)=>gr.addColorStop(p,s[i]));g.fillStyle=gr;g.fillRect(0,0,4,256);skyTex.needsUpdate=true}
+setSky('lab');
+{const[c,g]=mk(512,512);const gr=g.createRadialGradient(256,256,30,256,256,250);gr.addColorStop(0,'#fffbe8');gr.addColorStop(.5,'#ffe7a8');gr.addColorStop(1,'rgba(255,190,200,0)');g.fillStyle=gr;g.fillRect(0,0,512,512);
+  const sun=new THREE.Mesh(new THREE.PlaneGeometry(120,120),new THREE.MeshBasicMaterial({map:ctex(c),transparent:true,fog:false,depthWrite:false}));sun.position.set(0,24,-300);scene.add(sun)}
+{const[c,g]=mk(1024,256);let x=0;while(x<1024){const w=20+rnd()*50,h=50+rnd()*170;g.fillStyle='#b3a4e6';g.fillRect(x,256-h,w,h);g.fillStyle='#cbbff3';for(let y=256-h+8;y<250;y+=10)for(let wx=x+4;wx<x+w-4;wx+=7)if(rnd()<.3)g.fillRect(wx,y,3,4);x+=w+3}
+  const sky=new THREE.Mesh(new THREE.PlaneGeometry(520,130),new THREE.MeshBasicMaterial({map:ctex(c),transparent:true,opacity:.85,fog:false,depthWrite:false}));sky.position.set(0,26,-290);scene.add(sky)}
+{const[c,g]=mk(256,128);g.fillStyle='rgba(255,255,255,.9)';for(const[x,y,r]of[[70,80,34],[110,62,42],[160,74,36],[195,86,26],[40,92,22]]){g.beginPath();g.arc(x,y,r,0,7);g.fill()}const ct=ctex(c);for(let i=0;i<6;i++){const m=new THREE.Mesh(new THREE.PlaneGeometry(60,30),new THREE.MeshBasicMaterial({map:ct,transparent:true,opacity:.75,fog:false,depthWrite:false}));m.position.set(-160+i*64+rnd()*20,62+rnd()*44,-285);scene.add(m)}}
+
+/* lights for the bot */
+scene.add(new THREE.HemisphereLight(0x9a86ff,0x140a30,1.6));
+const dl=new THREE.DirectionalLight(0xffffff,1.6);dl.position.set(3,6,5);scene.add(dl);
+const rim=new THREE.DirectionalLight(0xff4fb3,1.2);rim.position.set(-4,3,-6);scene.add(rim);
+
+/* road */
+let roadT;{const[c,g]=mk(512,512);g.fillStyle='#ebe8f7';g.fillRect(0,0,512,512);g.strokeStyle='#dcd7f0';g.lineWidth=3;for(let i=0;i<=8;i++){g.beginPath();g.moveTo(i*64,0);g.lineTo(i*64,512);g.stroke();g.beginPath();g.moveTo(0,i*64);g.lineTo(512,i*64);g.stroke()}g.fillStyle='#9a90dc';for(const x of[512/3,1024/3]){g.fillRect(x-3,50,6,150);g.fillRect(x-3,306,6,150)}roadT=ctex(c,1);roadT.repeat.set(1,24);roadT.anisotropy=4}
+const road=new THREE.Mesh(new THREE.PlaneGeometry(9,240),new THREE.MeshBasicMaterial({map:roadT}));road.rotation.x=-Math.PI/2;road.position.z=-108;scene.add(road);
+let walkT;{const[c,g]=mk(128,128);g.fillStyle='#a596d9';g.fillRect(0,0,128,128);g.strokeStyle='#9483cf';g.lineWidth=4;g.strokeRect(2,2,124,124);g.strokeRect(2,2,62,62);g.strokeRect(64,64,62,62);walkT=ctex(c,1);walkT.repeat.set(1,60)}
+for(const s of[-1,1]){const w=new THREE.Mesh(new THREE.PlaneGeometry(5,240),new THREE.MeshBasicMaterial({map:walkT}));w.rotation.x=-Math.PI/2;w.position.set(s*7,.02,-108);scene.add(w);
+  const e=new THREE.Mesh(new THREE.BoxGeometry(.12,.12,240),new THREE.MeshBasicMaterial({color:0xff7ac0}));e.scale.set(2,1.4,1);e.position.set(s*4.55,.08,-108);scene.add(e)}
+/* speed dust */
+const DN=90,dpos=new Float32Array(DN*3);for(let i=0;i<DN;i++){dpos[i*3]=(rnd()-.5)*22;dpos[i*3+1]=rnd()*6;dpos[i*3+2]=-rnd()*120}
+const dustG=new THREE.BufferGeometry();dustG.setAttribute('position',new THREE.BufferAttribute(dpos,3));
+scene.add(new THREE.Points(dustG,new THREE.PointsMaterial({color:0x8f86d6,size:.05,transparent:true,opacity:.35})));
+
+/* buildings */
+const winTex=[];for(let k=0;k<5;k++){const[c,g]=mk(64,128);g.fillStyle=PAST[k];g.fillRect(0,0,64,128);for(let y=6;y<124;y+=9)for(let x=5;x<60;x+=8){g.fillStyle=rnd()<.22?'#ffffff':'#93a2e8';g.globalAlpha=.85;g.fillRect(x,y,4,5);g.globalAlpha=1}winTex.push(ctex(c))}
+const signTex=['בוטים','מעבדה','פיקסל','AI','ביפ בופ','חתולים','נתונים','24/7'].map((t,i)=>{const[c,g]=mk(512,160);const col=SIGNC[i%5];g.fillStyle='#ffffff';rr(g,8,8,496,144,40);g.fill();g.lineWidth=10;g.strokeStyle=col;rr(g,8,8,496,144,40);g.stroke();g.font='700 108px Karantina, Rubik, sans-serif';g.textAlign='center';g.textBaseline='middle';g.direction='rtl';g.fillStyle=col;g.fillText(t,256,86);return ctex(c)});
+const BG=new THREE.BoxGeometry(1,1,1),blds=[];
+const SPAN=260;
+for(const s of[-1,1])for(let i=0;i<14;i++){const m=new THREE.Mesh(BG,new THREE.MeshBasicMaterial({map:winTex[(i+s+5)%5]}));const trim=new THREE.Mesh(BG,new THREE.MeshBasicMaterial({color:0xffffff}));m.add(trim);
+  const sign=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:signTex[i%8],transparent:true,depthWrite:false}));sign.rotation.y=s<0?Math.PI/2:-Math.PI/2;scene.add(sign);
+  const b={m,trim,sign,s,z:-i*(SPAN/14)};shapeB(b);scene.add(m);blds.push(b)}
+function shapeB(b){const w=4+rnd()*5,h=8+rnd()*26,d=5+rnd()*6;b.m.scale.set(w,h,d);b.w=w;b.h=h;b.m.position.set(b.s*(10+w/2+rnd()*2),h/2,b.z);b.m.material.map=winTex[rnd()*5|0];b.m.material.map.repeat.set(1,1);b.trim.scale.set(1.02,.012,1.02);b.trim.position.y=.5;b.trim.material.color.set(rnd()<.5?'#ffffff':SIGNC[rnd()*5|0]);b.hasSign=rnd()<.42;b.sign.visible=b.hasSign;b.sign.scale.set(5,1.6,1);b.sy=4+rnd()*Math.min(10,h-6)}
+/* gates */
+const gates=[];for(let i=0;i<3;i++){const g=new THREE.Group(),col=[0xffffff,0xffc2e2,0xcfc2ff][i];const mat=new THREE.MeshBasicMaterial({color:col});for(const s of[-1,1]){const p=new THREE.Mesh(new THREE.BoxGeometry(.25,7,.25),mat);p.position.set(s*5.2,4.5,0);p.scale.y=9/7;g.add(p)}const t=new THREE.Mesh(new THREE.BoxGeometry(10.6,.2,.2),mat);t.position.y=9;g.add(t);g.position.z=-40-i*85;scene.add(g);gates.push(g)}
+
+/* ================= sprites, textures ================= */
+const glowT=(()=>{const[c,g]=mk(64,64);const gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.35,'rgba(255,255,255,.5)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);return ctex(c)})();
+const ATEX={};
+function loadImg(svg){return new Promise(r=>{const im=new Image();im.onload=()=>r(im);im.onerror=()=>r(null);im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg.replace('<svg ','<svg width="256" height="256" '))})}
+async function ensureArt(ids){for(const id in ATEX)if(!ids.includes(id)){ATEX[id].dispose();delete ATEX[id];if(ASPR[id]){ASPR[id].dispose();delete ASPR[id]}}
+  await Promise.all(ids.filter(id=>!ATEX[id]).map(async id=>{const im=await loadImg(IT[id].a());const[c,g]=mk(256,256);if(im)g.drawImage(im,0,0,256,256);ATEX[id]=ctex(c)}))}
+const artReady=()=>LM.ids.every(id=>ATEX[id]);
+function pill(txt,bg,fg){const[c,g]=mk(512,150);g.fillStyle=bg;g.shadowColor=bg;g.shadowBlur=20;rr(g,14,14,484,122,61);g.fill();g.shadowBlur=0;g.fillStyle=fg;g.font='900 82px Rubik, sans-serif';g.textAlign='center';g.textBaseline='middle';g.direction='rtl';g.fillText(txt,256,80);return ctex(c)}
+let TAG={};
+function makeTags(){for(const k in TAG){TAG[k].map.dispose();TAG[k].dispose()}const w=LM.S.s;TAG={cat:new THREE.SpriteMaterial({map:pill(w+'!','#3ef2ff','#062030'),depthWrite:false}),not:new THREE.SpriteMaterial({map:pill('לא '+w,'#ff4fb3','#2a0418'),depthWrite:false}),unsure:new THREE.SpriteMaterial({map:pill('לא בטוח','#ffc23d','#2a1a00'),depthWrite:false}),scan:new THREE.SpriteMaterial({map:pill('סורק...','#ffffff','#140d3a'),depthWrite:false}),unk:new THREE.SpriteMaterial({map:pill('לא מכיר','#d7d2f0','#1a1440'),depthWrite:false}),lcat:new THREE.SpriteMaterial({map:pill(w,'#3ef2ff','#062030'),depthWrite:false}),lnot:new THREE.SpriteMaterial({map:pill('לא '+w,'#ff4fb3','#2a0418'),depthWrite:false})}}
+let stripeT,wallT;{const[c,g]=mk(256,64);for(let i=-2;i<12;i++){g.fillStyle=i%2?'#ff4fb3':'#1a0f3a';g.beginPath();g.moveTo(i*28,0);g.lineTo(i*28+28,0);g.lineTo(i*28,64);g.lineTo(i*28-28,64);g.fill()}stripeT=ctex(c)}
+{const[c,g]=mk(256,256);g.fillStyle='#1a0f3a';g.fillRect(0,0,256,256);g.strokeStyle='#ffc23d';g.lineWidth=14;g.strokeRect(10,10,236,236);for(let i=0;i<6;i++){g.fillStyle='#ffc23d';g.globalAlpha=.85;g.beginPath();g.moveTo(-40+i*60,250);g.lineTo(-10+i*60,250);g.lineTo(60+i*60,170);g.lineTo(30+i*60,170);g.fill()}g.globalAlpha=1;g.font='900 64px Rubik, sans-serif';g.fillStyle='#fff';g.textAlign='center';g.direction='rtl';g.fillText('עצור',128,110);wallT=ctex(c)}
+
+/* ================= the bot ================= */
+const BOT={};
+const faceC=mk(256,160),faceT=ctex(faceC[0]);
+function face(m){const g=faceC[1],c=ST.c;g.clearRect(0,0,256,160);g.fillStyle='#05041a';g.fillRect(0,0,256,160);g.strokeStyle=g.fillStyle=c;g.lineWidth=14;g.lineCap='round';g.shadowColor=c;g.shadowBlur=16;
+  if(m==='h'){for(const x of[84,172]){g.beginPath();g.arc(x,92,26,Math.PI*1.12,Math.PI*1.88);g.stroke()}g.beginPath();g.arc(128,96,30,.15*Math.PI,.85*Math.PI);g.stroke()}
+  else if(m==='o'){g.beginPath();g.arc(86,70,20,0,7);g.fill();g.beginPath();g.arc(170,70,11,0,7);g.fill();g.beginPath();g.moveTo(96,122);g.quadraticCurveTo(112,108,128,122);g.quadraticCurveTo(144,136,160,122);g.stroke()}
+  else if(m==='t'){for(const x of[88,128,168]){g.beginPath();g.arc(x,80,12,0,7);g.fill()}}
+  else{rr(g,66,40,32,56,16);g.fill();rr(g,158,40,32,56,16);g.fill();g.beginPath();g.arc(128,104,22,.2*Math.PI,.8*Math.PI);g.stroke()}
+  faceT.needsUpdate=true;BOT.face=m}
+function buildBot(){const g=new THREE.Group();const dark=new THREE.MeshStandardMaterial({color:0x221d5a,metalness:.35,roughness:.38});const glow=new THREE.MeshBasicMaterial({color:ST.c});
+  const board=new THREE.Mesh(new THREE.CylinderGeometry(.78,.62,.14,32),dark);board.position.y=.3;g.add(board);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(.74,.055,8,48),glow);ring.rotation.x=Math.PI/2;ring.position.y=.32;g.add(ring);
+  const under=new THREE.Sprite(new THREE.SpriteMaterial({map:glowT,color:0x1d1650,depthWrite:false,transparent:true,opacity:.9}));under.scale.set(2.2,.9,1);under.material.opacity=.45;under.position.y=.08;g.add(under);
+  const body=new THREE.Mesh(new THREE.CapsuleGeometry(.36,.36,6,16),dark);body.position.y=.96;g.add(body);
+  const core=new THREE.Mesh(new THREE.SphereGeometry(.11,16,12),glow);core.position.set(0,1,-.35);g.add(core);
+  const back=new THREE.Mesh(new THREE.SphereGeometry(.13,16,12),glow);back.position.set(0,1.05,.36);g.add(back);
+  const head=new THREE.Group();head.position.y=1.7;g.add(head);
+  head.add(new THREE.Mesh(new RoundedBoxGeometry(1.02,.72,.74,4,.17),dark));
+  const scr=new THREE.Mesh(new THREE.PlaneGeometry(.8,.5),new THREE.MeshBasicMaterial({map:faceT}));scr.position.z=-.375;scr.rotation.y=Math.PI;head.add(scr);
+  const bscr=new THREE.Mesh(new THREE.PlaneGeometry(.6,.3),glow);bscr.position.set(0,.02,.376);head.add(bscr);
+  for(const s of[-1,1]){const e=new THREE.Mesh(new THREE.CylinderGeometry(.1,.1,.12,16),glow);e.rotation.z=Math.PI/2;e.position.set(s*.56,0,0);head.add(e)}
+  const ant=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.34,8),dark);ant.position.y=.52;head.add(ant);
+  const ab=new THREE.Mesh(new THREE.SphereGeometry(.085,12,10),glow);ab.position.y=.72;head.add(ab);
+  const arms=[];for(const s of[-1,1]){const a=new THREE.Group();a.position.set(s*.42,1.18,0);const u=new THREE.Mesh(new THREE.CapsuleGeometry(.075,.32,4,8),dark);u.position.y=-.2;a.add(u);const h=new THREE.Mesh(new THREE.SphereGeometry(.1,12,10),glow);h.position.y=-.42;a.add(h);a.rotation.z=s*.35;g.add(a);arms.push(a)}
+  const fl=[];for(const s of[-1,1]){const t=new THREE.Mesh(new THREE.CylinderGeometry(.08,.11,.26,12),dark);t.rotation.x=Math.PI/2;t.position.set(s*.2,.95,.42);g.add(t);const f=new THREE.Sprite(new THREE.SpriteMaterial({map:glowT,color:ST.c,depthWrite:false,transparent:true}));f.position.set(s*.2,.95,.66);f.scale.set(.5,.5,1);g.add(f);fl.push(f)}
+  const pl=new THREE.PointLight(ST.c,3,4,1.6);pl.position.set(0,.4,0);g.add(pl);
+  g.scale.setScalar(1.12);scene.add(g);Object.assign(BOT,{g,head,glow,under,fl,pl,arms});face('n')}
+function setColor(c){ST.c=c;BOT.glow.color.set(c);BOT.fl.forEach(f=>f.material.color.set(c));BOT.pl.color.set(c);face(BOT.face||'n')}
+
+/* ================= game state ================= */
+const LX=[-3,0,3];
+const P={lane:1,x:0,y:0,vy:0,inv:0,shake:0,spin:Math.PI};
+const G={phase:'load',speed:7,target:7,dist:0,next:0,objs:[],row:0,mi:0,mr:0,mem:[],score:0,sh:3,res:[],t:0,flip:[]};
+const camPos=new THREE.Vector3(0,2.1,4.3),camLook=new THREE.Vector3(0,1.4,0),tmpV=new THREE.Vector3();
+const BOXG=new THREE.BoxGeometry(1.75,1.75,1.75),EDG=new THREE.EdgesGeometry(BOXG),COING=new THREE.CylinderGeometry(.34,.34,.09,6);
+const MAT={cubeC:new THREE.LineBasicMaterial({color:0x00a3bf}),cubeN:new THREE.LineBasicMaterial({color:0xe23a95}),fillC:new THREE.MeshBasicMaterial({color:0x3ef2ff,transparent:true,opacity:.3,depthWrite:false}),fillN:new THREE.MeshBasicMaterial({color:0xff4fb3,transparent:true,opacity:.3,depthWrite:false}),coin:new THREE.MeshBasicMaterial({color:0xffc23d}),shadow:new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.45,depthWrite:false})};
+const ASPR={};const aspr=id=>ASPR[id]||(ASPR[id]=new THREE.SpriteMaterial({map:ATEX[id],depthWrite:true,alphaTest:.05}));
+function add(o){o.m.position.z=o.z;scene.add(o.m);G.objs.push(o);return o}
+function spawnRow(row,z){row.forEach((k,l)=>{if(!k)return;const x=LX[l];
+  if(k==='C'){for(let i=0;i<4;i++){const m=new THREE.Mesh(COING,MAT.coin);m.rotation.order='YXZ';m.rotation.x=Math.PI/2;m.position.set(x,.9,0);add({kind:'coin',lane:l,z:z-i*2.4,m})}return}
+  if(k==='B'){const g=new THREE.Group();const bar=new THREE.Mesh(new THREE.BoxGeometry(2.5,.5,.25),new THREE.MeshBasicMaterial({map:stripeT}));bar.position.y=.5;g.add(bar);for(const s of[-1,1]){const p=new THREE.Mesh(new THREE.BoxGeometry(.12,.75,.12),MAT.coin);p.position.set(s*1.15,.37,0);g.add(p)}g.position.x=x;add({kind:'low',lane:l,z,m:g});return}
+  if(k==='W'){const g=new THREE.Group();const w=new THREE.Mesh(new THREE.BoxGeometry(2.5,2.7,.5),new THREE.MeshBasicMaterial({map:wallT}));w.position.y=1.35;g.add(w);g.position.x=x;add({kind:'wall',lane:l,z,m:g});return}
+  const gl=k.endsWith('!'),id=gl?k.slice(0,-1):k,L0=IT[id].cat?'cat':'not',lab=gl?(L0==='cat'?'not':'cat'):L0,g=new THREE.Group();const em=lab==='cat'?MAT.cubeC:MAT.cubeN,edge=new THREE.LineSegments(EDG,gl?em.clone():em);g.add(edge);g.add(new THREE.Mesh(BOXG,lab==='cat'?MAT.fillC:MAT.fillN));
+  const sp=new THREE.Sprite(aspr(id));sp.scale.set(1.6,1.6,1);g.add(sp);const t=new THREE.Sprite(lab==='cat'?TAG.lcat:TAG.lnot);t.scale.set(1.8,.53,1);t.position.y=1.5;g.add(t);
+  g.position.set(x,1.05,0);add({kind:'cube',lane:l,z,m:g,id,lab,gl,edge,sp,spin:rnd()*6})})}
+function spawnAnimal(id,side,z){const g=new THREE.Group();const sp=new THREE.Sprite(aspr(id));sp.scale.set(2.9,2.9,1);sp.position.y=1.45;g.add(sp);const sh=new THREE.Mesh(new THREE.CircleGeometry(1,20),MAT.shadow);sh.rotation.x=-Math.PI/2;sh.position.y=.04;g.add(sh);
+  const tag=new THREE.Sprite(TAG.scan);tag.scale.set(2.7,.8,1);tag.position.y=3.45;tag.visible=false;g.add(tag);const ring=new THREE.Mesh(new THREE.TorusGeometry(1,.05,6,40),new THREE.MeshBasicMaterial({color:0x3ef2ff,transparent:true}));ring.rotation.x=Math.PI/2;ring.position.y=.1;ring.visible=false;g.add(ring);
+  g.position.x=side*6;add({kind:'ani',id,side,z,m:g,sp,tag,ring,st:'idle',t:0,r:classify(id,G.mem)})}
+/* particles */
+const parts=[];function burst(pos,col,n=16){for(let i=0;i<n;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:glowT,color:col,depthWrite:false,transparent:true}));s.position.copy(pos);const sc=.25+Math.random()*.3;s.scale.set(sc,sc,1);scene.add(s);parts.push({s,v:new THREE.Vector3((Math.random()-.5)*7,Math.random()*6+1,(Math.random()-.5)*5),life:.7})}}
+let beam=null;function makeBeam(){const m=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,1,8,1,true),new THREE.MeshBasicMaterial({color:0x3ef2ff,transparent:true,opacity:.9,depthWrite:false}));scene.add(m);return m}
+
+/* ================= HUD ================= */
+const hud={shd:$('#shd'),ph:$('#ph'),sc:$('#sc'),cnt:$('#cnt'),ok:$('#cOk'),bad:$('#cBad'),cat:$('#bCat'),not:$('#bNot'),av:$('#bAv'),brain:$('#brain')};
+function drawShields(){hud.shd.innerHTML=[0,1,2].map(i=>IC.shield.replace('<svg',`<svg class="${i<G.sh?'':'off'}"`)).join('')}
+function drawBrain(){const row=(l,lab)=>{const xs=G.mem.filter(m=>m.lab===l),show=xs.slice(-7);return `<b>${lab}</b>${show.map(m=>`<span class="mi${m.gl?' gl':''}">${IT[m.id].a()}</span>`).join('')}<span class="k">${xs.length}</span>`};hud.cat.innerHTML=row('cat',labW('cat'));hud.not.innerHTML=row('not',labW('not'))}
+function avatar(m){hud.av.innerHTML=bot2(ST.c,m)}
+function drawCnt(){const cc=G.res.filter(r=>r.out==='ok').length,bb=G.res.filter(r=>r.out==='bad').length;hud.ok.innerHTML=`<span class="ic">${IT[LM.T.M].a()}</span>${cc}/4`;hud.bad.innerHTML=`טעויות ${bb}`;hud.bad.style.color=bb?'var(--pk)':''}
+function banner(a,b,col){const e=$('#ban');e.className='';void e.offsetWidth;e.style.setProperty('--bc',col||'var(--cy)');e.innerHTML=`<div class="b1">${a}</div>${b?`<div class="b2">${b}</div>`:''}`;e.className='go';say(a+(b?'. '+b:''))}
+function floatT(html,col){const d=document.createElement('div');d.className='ft';d.style.setProperty('--fc',col);d.innerHTML=html;$('#fts').appendChild(d);setTimeout(()=>d.remove(),2100)}
+let hintT=0;function hint(kind){if(ST.tut)return;const h=$('#hint');h.innerHTML=`<span class="${kind==='x'?'hx':'hy'}">${IC.hand}</span><div class="hb">${kind==='x'?'החליקו ימינה ושמאלה':'החליקו למעלה כדי לקפוץ'}</div>`;show(h,true);clearTimeout(hintT);hintT=setTimeout(()=>show(h,false),2600)}
+
+/* ================= briefings ================= */
+let briefing=false;
+function brief(kind,cb){briefing=true;const el=$('#brief'),n=esc(ST.n);let h;
+  const cube=(id,lab,bad)=>`<span class="bcube ${lab}${bad?' bad':''}"><span class="mi">${IT[id].a()}</span><i>${labW(lab)}</i></span>`,S=LM.S,T=LM.T;
+  const tag=(t,c)=>`<span class="btag" style="--c:${c}">${t}</span>`,sw=`<span class="bico">${IC.hand}</span>`;
+  if(kind==='train')h=`<div class="bt"><span class="num">1</span>${G.lv===2?'נתונים מקולקלים':'אוספים דוגמאות'}</div>
+    <p class="bg1">${G.lv===2?`וירוס החליף חלק מהתוויות. אמנו את ${n} רק עם דוגמאות נכונות.`:`אמנו את ${n} לזהות ${S.p}. הוא ילמד רק מהקוביות שתאספו.`}</p>
+    <div class="brs"><div class="br">${sw}<span>החליקו ימינה ושמאלה כדי להחליף נתיב, ולמעלה כדי לקפוץ</span></div>
+    <div class="br">${cube(T.M,'cat')}<span>עוברים דרך קובייה כחולה: דוגמה של <b>${S.s}</b></span></div>
+    <div class="br">${cube(T.D2,'not')}<span>עוברים דרך קובייה ורודה: דוגמה של <b>לא ${S.s}</b></span></div>
+    ${G.lv===2?`<div class="br">${cube(T.X,'cat',1)}<span>התמונה לא מתאימה לתווית? עקפו! הקובייה תלמד את הבוט טעות</span></div>`:''}
+    ${G.lv===1&&G.runs?`<div class="br tip"><span class="bico star">${IC.star}</span><span>טיפ: הבוט יכיר רק סוגים שהוא ראה בדוגמאות</span></div>`:''}</div>`;
+  else h=`<div class="bt"><span class="num">2</span>הבוט מחפש לבד</div>
+    <p class="bg1">${n} יחפש את ה${S.p} של ${LM.own} על המדרכות, לפי מה שלמד מכם.</p>
+    <div class="brs"><div class="br">${tag(S.s+'!','#3ef2ff')}<span>מה שנראה לו ${S.s}, הוא לוקח</span></div>
+    <div class="br">${tag('לא מכיר','#d7d2f0')}<span>מה שלא דומה לאף דוגמה שלו, הוא משאיר</span></div>
+    <div class="br">${sw}<span>ואתם? ממשיכים להתחמק ממחסומים ולאסוף מטבעות</span></div></div>`;
+  openBrief(h,cb)}
+function openBrief(h,cb){briefing=true;const el=$('#brief');el.innerHTML=`<div class="glass bf" role="dialog" aria-label="המשימה">${h}<button class="btn" id="bgo">יאללה!</button></div>`;show(el,true);SFX.up();
+  $('#bgo').onclick=()=>{SFX.tap();show(el,false);briefing=false;cb()}}
+
+/* ================= flow ================= */
+function startRun(){if((ST.zone||'lab')==='lab'&&!artReady()){ensureArt(LM.ids).then(startRun);return}G.zone=ST.zone||'lab';setSky(G.zone);zClean();G.lv=clamp(ST.lv||1,1,MAXLV);G.L=LV[G.lv];SFX.tap();musStart();show($('#menu'),false);show($('#sheetL'),false);show($('#res'),false);show($('#hud'),true);
+  G.objs.forEach(o=>{scene.remove(o.m);o.texs&&o.texs.forEach(t=>t.dispose())});G.objs=[];Object.assign(G,{phase:'intro',pt:0,dist:0,next:30,row:0,mi:0,mr:0,mem:[],score:0,sh:3,res:[],target:12,dead:false,qi:0,rid:0});deciding=false;show($('#dec'),false);
+  show($('#brain'),G.zone==='lab');show($('#zpan'),G.zone!=='lab');
+  if(G.zone!=='lab'){Object.assign(P,{lane:1,x:0,y:0,vy:0,inv:0});hud.sc.textContent='0';show(hud.cnt,false);drawShields();avatar('n');Z[G.zone].start();return}
+  G.flip=G.L.rows.map(()=>Math.random()<.5);Object.assign(P,{lane:1,x:0,y:0,vy:0,inv:0});hud.sc.textContent='0';show(hud.cnt,false);drawShields();drawBrain();avatar('n');
+  hud.ph.innerHTML='<b>1</b> איסוף דוגמאות';G.phase='brief';brief('train',()=>{G.phase='intro';G.pt=1;banner(G.L.b1,'',G.lv===2?'#ff2244':'')});}
+function toMission(){G.phase='upload';G.pt=0;G.target=16;banner(`מעלים למוח של ${esc(ST.n)}`,'',ST.c);hud.brain.classList.remove('bglow');void hud.brain.offsetWidth;hud.brain.classList.add('bglow');SFX.up();face('t');avatar('t')}
+function startMission(){G.phase='mission';G.next=G.dist+14;G.target=21;hud.ph.innerHTML='<b>2</b> הבוט מחפש';show(hud.cnt,true);drawCnt();face('n');avatar('n');banner(`הבוט מחפש ${LM.S.p}!`,'','#ff4fb3')}
+function skills(){const knows=LM.tg.filter(id=>classify(id,G.mem).v==='cat');return{knows,unk:LM.tg.filter(id=>!knows.includes(id)),conf:[...new Set((G.L||LV[1]).mis.map(m=>m[0]))].filter(id=>!IT[id].cat&&classify(id,G.mem).v==='cat')}}
+function skillLine(s){const n=esc(ST.n),p=LM.S.p;if(s.knows.length===4&&!s.conf.length)return`${n} יודע לזהות ${p}!`;if(!s.knows.length)return`${n} עוד לא יודע לזהות ${p}`;if(s.knows.length===4)return`${n} מזהה ${p}, אבל גם מתבלבל`;return`${n} מזהה רק חלק מה${p}`}
+function endRun(dead){if(G.zone!=='lab'){if(G.phase==='end'||G.phase==='res')return;G.phase='end';G.dead=dead;G.target=0;setTimeout(results,900);return}if(G.phase==='res')return;G.phase='end';G.dead=dead;G.target=0;if(!dead){const sk=skills(),ok=sk.knows.length===4&&!sk.conf.length;banner(skillLine(sk),ok?'':'בואו נראה מה חסר לו',ok?'#b6ff4a':'#ffc23d');if(ok){SFX.win();face('h');avatar('h')}}setTimeout(results,dead?900:2300)}
+function crash(){if(P.inv>0)return;G.sh--;drawShields();P.inv=1.5;P.shake=.35;G.speed*=.45;SFX.crash();face('o');avatar('o');const f=$('#flash');f.className='';void f.offsetWidth;f.className='go';floatT("אאוץ'!",'#ff4fb3');try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}
+  setTimeout(()=>{if(BOT.face==='o'){face('n');avatar('n')}},900);if(G.sh<=0)endRun(true)}
+function collect(o){o.m.visible=false;G.mem.push({id:o.id,lab:o.lab,gl:!!o.gl});if(o.gl){SFX.glitch();floatT(`<span class="ic">${IT[o.id].a()}</span>תווית שגויה!`,'#ff2244');tmpV.set(P.x,1.3,0);burst(tmpV,0xff2244,14);drawBrain();face('o');avatar('o');setTimeout(()=>{if(BOT.face==='o'){face('n');avatar('n')}},600);return}G.score+=50;hud.sc.textContent=G.score;(o.lab==='cat'?SFX.cat:SFX.not)();tmpV.set(P.x,1.3,0);burst(tmpV,o.lab==='cat'?0x3ef2ff:0xff4fb3,14);drawBrain();face('h');avatar('h');floatT(`<span class="ic">${IT[o.id].a()}</span>+50`,o.lab==='cat'?'#3ef2ff':'#ff4fb3');setTimeout(()=>{if(BOT.face==='h'&&G.phase!=='upload'){face('n');avatar('n')}},500)}
+function resolveCapture(o){const it=IT[o.id];if(it.cat){G.res.push({id:o.id,out:'ok',r:o.r});G.score+=300;SFX.good();floatT(`<span class="ic">${it.a()}</span>${it.pet} ${it.g?'נמצאה':'נמצא'}!`,'#3ef2ff');face('h');avatar('h')}else{G.res.push({id:o.id,out:'bad',r:o.r});G.score=Math.max(0,G.score-150);SFX.bad();floatT(`<span class="ic">${it.a()}</span>${it.n}?!`,'#ff4fb3');face('o');avatar('o')}hud.sc.textContent=G.score;drawCnt();setTimeout(()=>{face('n');avatar('n')},700)}
+
+/* ================= results ================= */
+function insights(){const M=G.mem,out=[],seen=new Set(),hasNot=M.some(m=>m.lab==='not'),S=LM.S,w=S.s,cw=c=>CW[c][S.g];
+  if(!M.length)return[{t:'לא אספתם אף דוגמה. עברו דרך קוביות!'}];
+  const bads=G.res.filter(r=>r.out==='bad'),miss=G.res.filter(r=>r.out==='miss');
+  for(const r of[...bads,...miss]){const n=r.r.near.find(m=>m.gl);if(n&&!seen.has('g'+n.id)){seen.add('g'+n.id);out.push({a:r.id,b:n.id,t:`אספתם ${IT[n.id].n} עם תווית שגויה "${labW(n.lab)}". הבוט למד את הטעות.`})}}
+  if(bads.length&&!hasNot)out.push({a:bads[0].id,t:`לא אספתם אף "לא ${w}", אז הבוט לא יודע מה דומה ל${w} אבל הוא לא ${w}.`});
+  for(const r of miss){if(r.r.near.some(m=>m.gl))continue;const it=IT[r.id];if(seen.has(it.f.c))continue;seen.add(it.f.c);const n0=r.r.near[0],has=M.some(m=>m.lab==='cat'&&IT[m.id].cat&&IT[m.id].f.c===it.f.c);
+    out.push(has||!n0?{a:r.id,t:`${it.pet} דומה מדי לדוגמה של "לא ${w}". אספו עוד ${S.p} כמו${S.g?'ה':'הו'}.`}:{a:r.id,b:n0.id,t:`אין בדוגמאות אף ${w} ${cw(it.f.c)}, אז הבוט לא הכיר את ${it.pet}. אספו ${w} ${cw(it.f.c)}.`})}
+  if(hasNot)for(const r of bads){if(r.r.near.some(m=>m.gl))continue;const n0=r.r.near[0],it=IT[r.id],n=n0&&IT[n0.id];if(!n||seen.has(r.id))continue;seen.add(r.id);
+    out.push({a:r.id,b:n0.id,t:n.f.c===it.f.c?`${it.d} באותו צבע כמו ${n.d}. הראו לבוט ${it.n} בתור "לא ${w}".`:`${it.d} דומה ${n.l}. הראו לבוט ${it.n} בתור "לא ${w}".`})}
+  return out.slice(0,2)}
+function learned(){const M=G.mem,L=[],cats=M.filter(m=>m.lab==='cat'),nots=M.filter(m=>m.lab==='not'),S=LM.S,w=S.s;
+  if(!M.length)return['שום דבר. בלי דוגמאות אין למידה.'];
+  const gls=M.filter(m=>m.gl);if(gls.length)L.push(`גם טעויות: ${[...new Set(gls.map(m=>`${IT[m.id].n} = ${labW(m.lab)}`))].slice(0,2).join(', ')}.`);
+  if(!nots.length)L.push(`שכל מה שדומה ל${w} הוא ${w}. הוא לא ראה אף "לא ${w}".`);
+  const cols=new Set(cats.filter(m=>IT[m.id].cat).map(m=>IT[m.id].f.c));
+  if(cols.size===1)L.push(`ש${w} זה משהו ${CW[[...cols][0]][0]}.`);
+  const mc=LM.lost.map(x=>x[0]).filter(c=>!cols.has(c));if(mc.length&&cats.length&&L.length<2)L.push(`הוא לא מכיר ${w} ${mc.map(c=>CW[c][S.g]).join(' או ')}.`);
+  if(!L.length)L.push(`מה זה ${w} בכמה צבעים, ומה זה לא ${w}.`);
+  return L.slice(0,2)}
+function grpH(l){const g={};for(const m of G.mem){if(m.lab!==l)continue;const k=m.id+(m.gl?'!':'');g[k]=(g[k]||0)+1}const ks=Object.keys(g);return ks.length?ks.map(k=>`<span class="gi${k.endsWith('!')?' gl':''}"><span class="mi${k.endsWith('!')?' gl':''}">${IT[k.replace('!','')].a()}</span>${g[k]>1?`×${g[k]}`:''}</span>`).join(''):'<span class="mut">כלום</span>'}
+function results(){G.phase='res';G.runs=(G.runs||0)+1;musStop();show($('#hud'),false);if(G.zone!=='lab'){Z[G.zone].res();return}
+  const ok=G.res.filter(r=>r.out==='ok'),bad=G.res.filter(r=>r.out==='bad');const nOk=ok.length,nBad=bad.length;
+  G.stars=G.dead?0:nOk===4&&!nBad?3:nOk>=3&&nBad<=1?2:nOk>=1?1:0;
+  G.isNew=G.score>ST.hi;ST.st[G.lv]=Math.max(ST.st[G.lv]||0,G.stars);recMis('lab',G.stars);const lk=LM.i+'-'+G.lv;ST.lst[lk]=Math.max(ST.lst[lk]||0,G.stars);ST.best=Math.max(ST.best,ST.st[1]||0);ST.hi=Math.max(ST.hi,G.score);ST.tut=true;save();
+  if(G.dead)choice();else explain()}
+function explain(){const el=$('#res'),n=esc(ST.n);
+  el.innerHTML=`<div class="glass rc xp"><div class="rt">מה קרה באימון?</div>
+    <div class="xs" style="--d:.1s"><div class="xh"><span class="num">1</span>הדוגמאות שאספתם</div><div class="grp c1"><b>${labW('cat')}</b>${grpH('cat')}</div><div class="grp c2"><b>${labW('not')}</b>${grpH('not')}</div></div>
+    <div class="xs" style="--d:.9s"><div class="xh"><span class="num">2</span>מה ${n} למד מהן</div><div class="say"><span class="ic">${bot2(ST.c,'t')}</span><p>${learned().map(esc).join('<br>')}</p></div></div>
+    <div class="xs rule" style="--d:1.7s"><div class="xh"><span class="num">3</span>הכלל</div><p>${esc(G.L.rule)}</p></div>
+    <button class="btn xs" style="--d:2.2s" id="gotit">הבנתי</button></div>`;
+  show(el,true);el.scrollTop=0;SFX.up();face('t');$('#gotit').onclick=()=>{SFX.tap();choice()}}
+function skillCard(){const s=skills(),good=s.knows.length===4&&!s.conf.length,ics=a=>a.map(id=>`<span class="mi">${IT[id].a()}</span>`).join('');
+  return `<div class="skill${good?' good':''}"><span class="ic">${bot2(ST.c,good?'h':'o')}</span><div class="skb"><div class="sk1">${skillLine(s)}</div><div class="skr"><span>מזהה</span>${s.knows.length?ics(s.knows):'<em>עדיין כלום</em>'}</div>${s.unk.length?`<div class="skr dim"><span>לא מכיר</span>${ics(s.unk)}</div>`:''}${s.conf.length?`<div class="skr bad"><span>מתבלבל עם</span>${ics(s.conf)}</div>`:''}</div></div>`}
+function choice(){const el=$('#res'),stars=G.stars,last=G.lv>=MAXLV;
+  const nOk=G.res.filter(r=>r.out==='ok').length;
+  const ins=G.dead?[]:insights();
+  el.innerHTML=`<div class="glass rc">
+    <div class="lvt">${misTag('lab')} · שלב ${G.lv} · ${G.L.name}</div>
+    <div class="rstars">${starsH(stars)}</div>
+    <div class="rt">${G.dead?'הבוט התרסק!':`${nOk} מתוך 4 ${LM.S.p} נמצאו`}</div>
+    ${G.dead?`<div class="say"><span class="ic">${bot2(ST.c,'o')}</span><p>אאוץ'! נתקעתי במחסום. בפעם הבאה קופצים!</p></div>`:skillCard()}
+    ${stars===3?'<div class="chip good"><span>דוגמאות טובות ומגוונות = בוט מדויק. ככה מאמנים בינה מלאכותית!</span></div>':ins.length?`<div class="ins"><div class="xh">בריצה הבאה</div>${ins.map(c=>`<div class="chip">${c.a?`<span class="ic">${IT[c.a].a()}</span>`:''}${c.b?`<span class="ar">≈</span><span class="ic">${IT[c.b].a()}</span>`:''}<span>${esc(c.t)}</span></div>`).join('')}</div>`:''}
+    <div class="rsc"><span>ניקוד <b>${G.score}</b>${G.isNew?' · שיא חדש!':''}</span><span>${G.mem.length===1?'דוגמה אחת':G.mem.length+' דוגמאות'}</span></div>
+    <div class="racts"><button class="btn pk" id="again">לרוץ שוב</button><button class="btn" id="nextL">${last?'לתחנה הבאה':'לשלב הבא'}</button></div>
+    ${misLinks('משימה חדשה',stars===3&&last)}</div>`;
+  show(el,true);el.scrollTop=0;
+  $('#again').onclick=startRun;misBind('lab');const nx=$('#nextL');if(nx)nx.onclick=()=>{if(last){goNext();return}ST.lv=G.lv+1;ST.unl=Math.max(ST.unl,ST.lv);save();startRun()};
+  if(stars===3){SFX.win();face('h')}else face('o')}
+/* mission pools: every station has 10+ missions with different examples */
+const POOLS=()=>({lab:LMIS,shop:REQS,chat:CHATS,doubt:TOPICS});
+const nMis=k=>POOLS()[k].length;
+const misTag=k=>`משימה ${ST.mi[k]+1} מתוך ${nMis(k)}`;
+const misDone=k=>Object.values(ST.ms[k]||{}).filter(v=>v>=2).length;
+function recMis(k,st){const m=ST.ms[k],i=ST.mi[k];m[i]=Math.max(m[i]||0,st);save()}
+function misLinks(label,hot){return `<div class="mlinks"><button class="lnk nw${hot?' hot':''}" id="newM">${label} <small>${(ST.mi[G.zone]+1)%nMis(G.zone)+1}/${nMis(G.zone)}</small></button><button class="lnk" id="toMenu">לתפריט</button></div>`}
+function misBind(k){$('#newM').onclick=()=>newMission(k);$('#toMenu').onclick=()=>{SFX.tap();toMenu()}}
+function newMission(k){ST.mi[k]=(ST.mi[k]+1)%nMis(k);if(k==='lab'){ST.lv=1;setLab(ST.mi.lab)}save();startRun()}
+function setMis(k,i){ST.mi[k]=i;if(k==='lab'){setLab(i);ensureArt(LM.ids)}save();SFX.tap();drawMenu()}
+function drawMis(){const k=ST.zone||'lab',N=nMis(k),i=ST.mi[k],ms=ST.ms[k]||{};
+  $('#mis').innerHTML=`<button class="mb" id="mPrev" aria-label="המשימה הקודמת">›</button><div class="mm"><b>משימה ${i+1} מתוך ${N}</b><span class="dots">${[...Array(N)].map((_,j)=>`<i class="${(ms[j]||0)>=2?'ok':''}${j===i?' cur':''}"></i>`).join('')}</span><small>${misDone(k)>1?`הושלמו ${misDone(k)} משימות`:misDone(k)?'הושלמה משימה אחת':'החיצים מחליפים משימה'}</small></div><button class="mb" id="mNext" aria-label="המשימה הבאה">‹</button>`;
+  $('#mPrev').onclick=()=>setMis(k,(i-1+N)%N);$('#mNext').onclick=()=>setMis(k,(i+1)%N)}
+function toMenu(){briefing=false;deciding=false;show($('#dec'),false);show($('#brief'),false);zClean();G.objs.forEach(o=>o.texs&&o.texs.forEach(t=>t.dispose()));Object.assign(P,{lane:1,x:0,y:0,vy:0,inv:0,shake:0});BOT.g.visible=true;G.objs.forEach(o=>scene.remove(o.m));G.objs=[];G.phase='menu';G.target=7;show($('#res'),false);show($('#hud'),false);show($('#pause'),false);musStop();drawMenu();show($('#menu'),true);face('h')}
+function drawMenu(){const zk=ST.zone||'lab';setSky(zk);const isLab=zk==='lab';show($('#mCats'),isLab);show($('#lvs'),isLab);show($('#zvis'),!isLab);drawZones();drawMis();
+  if(!isLab){const c=ZCARD[zk];$('#mTitle').textContent=c.t;$('#mDesc').textContent=c.d(ST.n);$('#pixA').innerHTML=c.av();$('#zvis').innerHTML=c.vis();return}
+  const L=LV[clamp(ST.lv||1,1,MAXLV)];$('#mTitle').textContent=L.card;$('#mDesc').textContent=L.cardD(ST.n);$('#pixA').innerHTML=CHARS[LM.who]();
+  $('#lvs').innerHTML=[1,2].map(n=>`<button class="lv${n===ST.lv?' on':''}${n>ST.unl?' lk':''}" data-l="${n}">${n>ST.unl?IC.lock:''}<span>שלב ${n}<small>${LV[n].name}</small></span><span class="best">${starsH(ST.lst[LM.i+'-'+n]||0)}</span></button>`).join('');
+  document.querySelectorAll('.lv').forEach(b=>b.onclick=()=>{const n=+b.dataset.l;if(n>ST.unl){SFX.miss();toast('קודם מסיימים את שלב 1');return}ST.lv=n;save();SFX.tap();drawMenu()});$('#mCats').innerHTML=LM.tg.map(id=>`<div><span class="ic">${IT[id].a()}</span>${IT[id].pet}</div>`).join('');
+}
+function drawSheet(){$('#sws').innerHTML=COLS.map(([c,n])=>`<button class="sw${c===ST.c?' on':''}" data-c="${c}" style="--c:${c}" aria-label="${n}"></button>`).join('');$('#nms').innerHTML=NAMES.map(n=>`<button class="nm${n===ST.n?' on':''}" data-n="${n}">${n}</button>`).join('');
+  document.querySelectorAll('.sw').forEach(b=>b.onclick=()=>{setColor(b.dataset.c);SFX.tap();save();drawSheet()});document.querySelectorAll('.nm').forEach(b=>b.onclick=()=>{ST.n=b.dataset.n;$('#nmIn').value='';SFX.tap();save();drawSheet()})}
+$('#play').onclick=startRun;
+$('#cust').onclick=()=>{SFX.tap();drawSheet();show($('#menu'),false);show($('#sheetL'),true);face('h')};
+$('#nmIn').oninput=e=>{ST.n=e.target.value.trim().slice(0,10)||NAMES[0];save();document.querySelectorAll('.nm').forEach(b=>b.classList.toggle('on',b.dataset.n===ST.n))};
+$('#custOk').onclick=()=>{SFX.good();show($('#sheetL'),false);drawMenu();show($('#menu'),true)};
+$('#snd1').onclick=toggleSnd;$('#snd2').onclick=toggleSnd;
+let paused=false;function pause(on){if(!['intro','train','upload','mission','run'].includes(G.phase))return;paused=on;show($('#pause'),on);if(on){musStop();}else musStart()}
+$('#pz').onclick=()=>pause(true);$('#resume').onclick=()=>{SFX.tap();pause(false)};$('#quit').onclick=()=>{paused=false;SFX.tap();toMenu()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause(true)});{const mq=matchMedia('(orientation:landscape) and (max-height:480px)'),f=()=>{if(mq.matches)pause(true)};mq.addEventListener?mq.addEventListener('change',f):mq.addListener(f)}
+
+/* ================= input ================= */
+const canPlay=()=>['intro','train','upload','mission','run'].includes(G.phase)&&!paused&&!briefing&&!deciding;
+function move(d){if(!canPlay())return;const n=clamp(P.lane+d,0,2);if(n!==P.lane){P.lane=n;SFX.lane()}show($('#hint'),false)}
+function jump(){if(!canPlay())return;if(P.y<.05){P.vy=10.5;SFX.jump()}show($('#hint'),false)}
+let sx=0,sy=0,st=0,swiped=false;
+cab.addEventListener('pointerdown',e=>{if(e.target.closest('button,input'))return;sx=e.clientX;sy=e.clientY;st=performance.now();swiped=false});
+cab.addEventListener('pointermove',e=>{if(swiped||!st)return;const dx=e.clientX-sx,dy=e.clientY-sy;if(Math.abs(dx)>26&&Math.abs(dx)>Math.abs(dy)){move(dx>0?1:-1);swiped=true}else if(dy<-26&&Math.abs(dy)>Math.abs(dx)){jump();swiped=true}else if(dy>30&&Math.abs(dy)>Math.abs(dx)){down();swiped=true}});
+cab.addEventListener('pointerup',e=>{if(!st)return;if(!swiped&&performance.now()-st<260&&!e.target.closest('button,input'))jump();st=0});
+addEventListener('keydown',e=>{const k=e.key;if(k==='ArrowRight'||k==='d'){move(1);e.preventDefault()}else if(k==='ArrowLeft'||k==='a'){move(-1);e.preventDefault()}else if(k==='ArrowUp'||k===' '||k==='w'){jump();e.preventDefault()}else if(k==='ArrowDown'||k==='s'){down();e.preventDefault()}else if(k==='Escape'||k==='p')pause(!paused)});
+function down(){if(!canPlay())return;const z=Z[G.zone];if(z&&z.down)z.down()}
+
+/* ================= loop ================= */
+function resize(){const w=cab.clientWidth,h=cab.clientHeight;R.setSize(w,h,false);comp.setSize(w,h);bloom.setSize(Math.round(w*PR/2),Math.round(h*PR/2));cam.aspect=w/h;cam.fov=w/h<.6?70:62;cam.updateProjectionMatrix()}
+new ResizeObserver(resize).observe(cab);
+let last=performance.now(),ft=0,fn=0,checked=false;const HQ=/hq/.test(location.search);
+function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-last)/1000);last=now;if(paused||briefing||deciding)dt=0;
+  if(!checked&&!HQ&&G.phase!=='load'){ft+=dt;fn++;if(fn>=120){checked=true;if(ft/fn>.03){useBloom=false;PR=1;R.setPixelRatio(1);resize()}}}
+  step(dt);(useBloom?comp.render():R.render(scene,cam))}
+function step(dt){G.t+=dt;G.pt=(G.pt||0)+dt;const T=G.t;
+  G.speed+=(G.target-G.speed)*Math.min(1,dt*(G.target<G.speed?2.2:1.2));const mv=G.speed*dt;G.dist+=mv;
+  roadT.offset.y+=mv/10;walkT.offset.y+=mv/4;
+  const dp=dustG.attributes.position.array;for(let i=0;i<DN;i++){dp[i*3+2]+=mv*1.5;if(dp[i*3+2]>8)dp[i*3+2]-=128}dustG.attributes.position.needsUpdate=true;
+  for(const b of blds){b.z+=mv;if(b.z>20){b.z-=SPAN;shapeB(b)}b.m.position.z=b.z;b.sign.position.set(b.m.position.x-b.s*(b.w/2+.05),b.sy,b.z)}
+  for(const g of gates){g.position.z+=mv;if(g.position.z>15)g.position.z-=255}
+  /* phases */
+  if(G.zone!=='lab'){zTick(dt)}else{
+  if(G.phase==='intro'&&G.pt>2.2){G.phase='train';G.target=21;G.next=G.dist+8}
+  if(G.phase==='train'){if(G.row<G.L.rows.length&&G.dist>=G.next){const r=G.L.rows[G.row];spawnRow(G.flip[G.row]?[...r].reverse():r,-112);if(G.row===0)setTimeout(()=>hint('x'),1500);if(G.row===4)setTimeout(()=>hint('y'),3200);G.row++;G.next+=27;G.target=Math.min(24,21+G.row*.15)}
+    if(G.row>=G.L.rows.length&&!G.objs.some(o=>o.kind!=='coin'&&o.z<2))toMission()}
+  if(G.phase==='upload'&&G.pt>2.4){G.phase='brief2';hud.ph.innerHTML='<b>2</b> הבוט מחפש';brief('mission',startMission)}
+  if(G.phase==='mission'){if(G.mi<G.L.mis.length&&G.dist>=G.next){const[id,s]=G.L.mis[G.mi++];spawnAnimal(id,s,-112);G.next+=24;if(G.mr<MROAD.length)spawnRow(MROAD[G.mr++],-100)}
+    if(G.mi>=G.L.mis.length&&!G.objs.some(o=>o.kind==='ani'&&!o.fin))endRun(false)}}
+  /* bot motion */
+  const tx=LX[P.lane];P.x+=(tx-P.x)*Math.min(1,dt*13);P.vy-=30*dt;P.y=Math.max(0,P.y+P.vy*dt);if(P.y===0)P.vy=0;if(P.inv>0)P.inv-=dt;
+  const inGame=G.phase!=='menu'&&G.phase!=='load';
+  const wantSpin=inGame?0:Math.PI;P.spin+=(wantSpin-P.spin)*Math.min(1,dt*4);
+  BOT.g.position.set(P.x,P.y+.18+Math.sin(T*6)*.05,0);BOT.g.rotation.set(0,P.spin+(G.phase==='menu'?Math.sin(T*.8)*.25:0),(P.x-tx)*.12);
+  BOT.g.visible=!(P.inv>0&&Math.floor(T*14)%2);BOT.arms.forEach((a,i)=>{a.rotation.x=Math.sin(T*9+i*Math.PI)*.4});
+  BOT.fl.forEach((f,i)=>{const s=.3+Math.random()*.15+G.speed*.006;f.scale.set(s,s,1)});BOT.under.material.opacity=.4+Math.sin(T*8)*.05;
+  BOT.head.rotation.y+=((BOT.look||0)-BOT.head.rotation.y)*Math.min(1,dt*8);
+  /* objects */
+  let look=0;
+  for(const o of G.objs){o.z+=mv;o.m.position.z=o.z;
+    if(o.kind==='coin'){o.m.rotation.y+=dt*4;}
+    if(o.kind==='cube'){o.spin+=dt;o.m.children[0].rotation.y=o.spin;o.m.children[1].rotation.y=o.spin;o.m.position.y=1.05+Math.sin(T*3+o.spin)*.12;if(o.gl){const on=Math.sin(T*9+o.spin*3)>.82;o.edge.material.color.setHex(on?0xff2244:(o.lab==='cat'?0x00a3bf:0xe23a95));o.sp.position.x=on?(Math.random()-.5)*.35:0}}
+    if(o.upd)o.upd(o,dt,T);if(o.cross&&!o.crossed&&o.z>-.3){o.crossed=1;o.cross(o)}
+    if(!o.done&&o.kind!=='ani'&&!o.cross&&o.lane!=null&&o.z>-.8){const near=Math.abs(P.x-LX[o.lane])<1.2;
+      if(near&&o.z<.9){if(o.kind==='cube'){o.done=1;collect(o)}else if(o.kind==='coin'){o.done=1;o.m.visible=false;G.score+=10;hud.sc.textContent=G.score;SFX.coin()}else if(o.kind==='wall'){o.done=1;crash()}else if(o.kind==='low'){if(P.y<.75){o.done=1;crash()}}}
+      if(o.z>=.9)o.done=1}
+    if(o.kind==='ani')look=ani(o,dt)||look}
+  BOT.look=look;
+  for(let i=G.objs.length-1;i>=0;i--){const o=G.objs[i];if(o.z>14&&(o.kind!=='ani'||o.fin)){scene.remove(o.m);o.texs&&o.texs.forEach(t=>t.dispose());G.objs.splice(i,1)}}
+  if(CHATTY.visible){CHATTY.position.y=7.2+Math.sin(T*2)*.4;CHATTY.position.x=Math.sin(T*.7)*1.5}
+  for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.life-=dt;p.v.y-=12*dt;p.s.position.addScaledVector(p.v,dt);p.s.material.opacity=Math.max(0,p.life/.7);if(p.life<=0){scene.remove(p.s);p.s.material.dispose();parts.splice(i,1)}}
+  /* camera */
+  if(inGame){camPos.set(P.x*.82,4.1+P.y*.25,7.6);camLook.set(P.x*.62,1.0,-9)}else{camPos.set(.7,2.1,4.9);camLook.set(0,.5,0)}
+  const k=Math.min(1,dt*(inGame?5:3));cam.position.lerp(camPos,k);if(P.shake>0){P.shake-=dt;if(!RM)cam.position.x+=(Math.random()-.5)*.35}
+  tmpV.copy(cam.userData.look||camLook);tmpV.lerp(camLook,k);cam.userData.look=tmpV.clone();cam.lookAt(tmpV)}
+function ani(o,dt){let look=0;o.t+=dt;
+  if(o.st==='idle'&&o.z>-42){o.st='scan';o.t=0;o.tag.visible=true;o.tag.material=TAG.scan;o.ring.visible=true}
+  if(o.st==='scan'){const s=1+o.t*2.5;o.ring.scale.set(s,s,s);o.ring.material.opacity=Math.max(0,1-o.t*2);look=o.side*-.5;if(o.t>.5){o.st='tag';o.t=0;o.tag.material=TAG[o.r.v];o.ring.visible=false;SFX.scan()}}
+  if(o.st==='tag'||o.st==='scan'){const p=Math.min(1,o.t*6);o.tag.scale.set(2.7*(.6+.4*p),.8*(.6+.4*p),1)}
+  if(o.st==='tag'&&o.r.v==='cat'&&o.z>-7){o.st='cap';o.t=0;o.from=new THREE.Vector3(o.m.position.x,1.45,o.z);o.tag.visible=false;beam=beam||makeBeam();beam.visible=true;face('t')}
+  if(o.st==='cap'){const t=Math.min(1,o.t/.55),e=t*t;const to=new THREE.Vector3(P.x,1.6+P.y,0);const cur=o.from.clone().lerp(to,e);o.sp.position.set(cur.x-o.m.position.x,cur.y,cur.z-o.z);const sc=2.9*(1-e*.85);o.sp.scale.set(sc,sc,1);
+    const a=new THREE.Vector3(P.x,1.7+P.y,0),b=cur,mid=a.clone().add(b).multiplyScalar(.5),len=a.distanceTo(b);beam.position.copy(mid);beam.scale.set(1,len,1);beam.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),b.clone().sub(a).normalize());beam.material.color.set(IT[o.id].cat?0x3ef2ff:0xff4fb3);
+    look=o.side*-.6;if(t>=1){o.st='done';o.fin=1;o.sp.visible=false;beam.visible=false;tmpV.set(P.x,1.6,0);burst(tmpV,IT[o.id].cat?0x3ef2ff:0xff4fb3,20);resolveCapture(o)}}
+  if(o.st==='tag'&&o.r.v!=='cat'&&o.z>2){o.st='done';o.fin=1;if(IT[o.id].cat){G.res.push({id:o.id,out:'miss',r:o.r});SFX.miss();floatT(`<span class="ic">${IT[o.id].a()}</span>פספסנו את ${IT[o.id].pet}`,'#c4bdf0');face('o');avatar('o');setTimeout(()=>{face('n');avatar('n')},700)}else G.res.push({id:o.id,out:'skip',r:o.r})}
+  return look}
+
+/* ================= stations ================= */
+const ORDER=['lab','shop','chat','doubt'];
+const ZINFO={lab:{n:'מעבדת האימון',c:'#3ef2ff'},shop:{n:'סדנת ההוראות',c:'#ffc23d'},chat:{n:"מגדל הצ'אט",c:'#ff4fb3'},doubt:{n:'מסלול הספק',c:'#b6ff4a'}};
+ST.zone=ORDER.includes(ST.zone)?ST.zone:'lab';ST.zs=ST.zs||{};
+const zStars=k=>k==='lab'?Math.max(ST.st[1]||0,ST.st[2]||0):(ST.zs[k]||0);
+function drawZones(){$('#zones').innerHTML=ORDER.map(k=>`<button class="zn${k===ST.zone?' on':''}" data-k="${k}" style="--c:${ZINFO[k].c}"><span>${ZINFO[k].n}</span><span class="best">${starsH(zStars(k))}</span></button>`).join('');
+  document.querySelectorAll('.zn').forEach(b=>b.onclick=()=>{ST.zone=b.dataset.k;save();SFX.tap();drawMenu()})}
+function goNext(){const i=ORDER.indexOf(G.zone);if(i<ORDER.length-1){ST.zone=ORDER[i+1];save();startRun()}else finale()}
+const CHATTY=new THREE.Sprite(new THREE.SpriteMaterial({depthWrite:false}));CHATTY.scale.set(4.2,4.6,1);CHATTY.position.set(0,7.2,-34);CHATTY.visible=false;scene.add(CHATTY);
+function zClean(){CHATTY.visible=false}
+function zStart(z){G.phase='brief';hud.ph.innerHTML=z.ph;openBrief(z.briefH(),()=>{G.phase='intro';G.pt=0;banner(z.go,'',ZINFO[G.zone].c)})}
+function zTick(dt){const z=Z[G.zone];if(G.phase==='intro'&&G.pt>1.6){G.phase='run';G.target=z.speed;G.next=G.dist+6}if(G.phase==='run'){z.tick(dt);decCheck()}}
+/* decision moment: the world freezes, the text opens big, a tap picks the lane */
+function decCheck(){if(deciding)return;const os=G.objs.filter(o=>o.row!=null&&!o.dq&&!o.crossed);if(!os.length)return;const zM=Math.max(...os.map(o=>o.z));if(zM<-30)return;const rid=os.find(o=>o.z===zM).row,row=os.filter(o=>o.row===rid);row.forEach(o=>o.dq=1);openDec(row)}
+function openDec(row){deciding=true;SFX.scan();const el=$('#dec'),k=G.zone;let h='';
+  if(k==='shop'){const c=PCATS.find(q=>q.k===row[0].cat),col=PCOL[c.k];h=`<div class="dreq"><span class="ic">${CHARS[G.req.who]()}</span><p><b>${G.req.name}:</b> ${esc(G.req.text)}</p></div><div class="dq" style="--c:${col}">${c.q}</div><div class="dl">${[0,1,2].map(l=>{const o=row.find(x=>x.lane===l);return `<button class="lb" style="--c:${col}" data-l="${l}">${o?c.o[o.val]:''}</button>`}).join('')}</div><div class="dh">לחצו על המילה שמתאימה לבקשה</div>`}
+  else if(k==='chat'){const al=row.find(o=>o.ty==='alert');h=`<div class="dq" style="--c:#ff4fa0">צ'אטי כותב לכם</div><div class="dl">${[0,1,2].map(l=>{const o=row.find(x=>x.lane===l);return o?`<button class="lb bub" data-l="${l}">${esc(o.t)}</button>`:`<button class="lb free" data-l="${l}">דרך פנויה</button>`}).join('')}</div>${al?'<button class="cad big" id="dAdult">קוראים למבוגר</button>':''}<div class="dh">לחצו על הדרך שבוחרים: לעבור דרך הודעה, או לעקוף אותה</div>`}
+  else if(k==='doubt'){const o=row[0],f=o.f;h=`<div class="dq" style="--c:#6a4cff">הבוט אומר:</div><div class="dfact">${f.conf?'<span class="stk">בטוח ב-100%!</span>':''}${esc(f.s)}</div><div class="dl">${[0,1,2].map(l=>l===o.cl?`<button class="lb chk" data-l="${l}"${G.mags?'':' disabled'}>בודקים<small>${G.mags===1?'נשארה זכוכית אחת':G.mags?`נשארו ${G.mags} זכוכיות`:'נגמרו הזכוכיות'}</small></button>`:`<button class="lb tru" data-l="${l}">סומכים</button>`).join('')}</div><div class="dh">סומכים על העובדה, או בודקים אותה במקור נוסף?</div>`}
+  el.innerHTML=`<div class="glass dcard" role="dialog" aria-label="החלטה">${h}</div>`;show(el,true);
+  el.querySelectorAll('.lb').forEach(b=>b.onclick=()=>{const l=+b.dataset.l;if(l!==P.lane)SFX.lane();P.lane=l;closeDec()});const a=$('#dAdult');if(a)a.onclick=()=>{closeDec();Z.chat.down()}}
+function closeDec(){SFX.tap();show($('#dec'),false);deciding=false;last=performance.now()}
+let deciding=false;
+function zEnd(line,ok){if(G.phase==='end'||G.phase==='res')return;G.phase='end';G.target=0;banner(line,'',ok?'#b6ff4a':'#ffc23d');if(ok){SFX.win();face('h');avatar('h')}setTimeout(results,2300)}
+const ROADBITS=[['C','',''],['','C',''],['','','C'],['B','B','B'],['W','C',''],['','C','W'],['C','W','C']];
+function wrapT(g,text,maxW){const ws=String(text).split(' '),L=[];let cur='';for(const w of ws){const t=cur?cur+' '+w:w;if(g.measureText(t).width>maxW&&cur){L.push(cur);cur=w}else cur=t}if(cur)L.push(cur);return L}
+function txt(text,o={}){const W=o.w||512,H=o.h||256,[c,g]=mk(W,H),pad=o.pad??10,th=o.tail?36:0,r=o.r??40;
+  if(o.bg){g.fillStyle=o.bg;rr(g,pad,pad,W-2*pad,H-2*pad-th,r);g.fill();if(o.tail){const tx=o.tailX??W*.72;g.beginPath();g.moveTo(tx-28,H-pad-th-2);g.lineTo(tx+6,H-4);g.lineTo(tx+30,H-pad-th-2);g.closePath();g.fill()}
+    if(o.border){g.lineWidth=o.bw||10;g.strokeStyle=o.border;rr(g,pad+(o.bw||10)/2,pad+(o.bw||10)/2,W-2*pad-(o.bw||10),H-2*pad-th-(o.bw||10),r);g.stroke()}}
+  g.textAlign='center';g.textBaseline='middle';g.direction='rtl';
+  if(o.label){g.fillStyle=o.labelC||'#6a4cff';g.font='900 34px Rubik, sans-serif';g.fillText(o.label,W/2,pad+38)}
+  let size=o.size||60;g.font=`900 ${size}px Rubik, sans-serif`;const mx=o.mx||70,maxW=W-mx-(o.icon?110:0);let L=wrapT(g,text,maxW);
+  while((L.length>(o.maxL||2)||L.some(l=>g.measureText(l).width>maxW))&&size>22){size-=3;g.font=`900 ${size}px Rubik, sans-serif`;L=wrapT(g,text,maxW)}
+  const top=o.top||0,lh=size*1.15,cy=top+(H-th-top)/2,cx=W/2-(o.icon?50:0);g.fillStyle=o.fg||'#1a1440';L.forEach((l,i)=>g.fillText(l,cx,cy+(i-(L.length-1)/2)*lh));
+  if(o.icon){const ix=W-pad-80,iy=(H-th)/2;g.strokeStyle=o.fg||'#1a1440';g.lineWidth=12;g.lineCap='round';g.beginPath();if(o.icon==='mag'){g.arc(ix-6,iy-8,26,0,7);g.stroke();g.beginPath();g.moveTo(ix+14,iy+12);g.lineTo(ix+36,iy+34);g.stroke()}else{g.moveTo(ix-30,iy);g.lineTo(ix-8,iy+24);g.lineTo(ix+32,iy-24);g.stroke()}}
+  if(o.sticker){g.save();g.translate(110,48);g.rotate(-.1);g.fillStyle='#ffc23d';rr(g,-96,-28,192,56,28);g.fill();g.fillStyle='#2a1a00';g.font='900 30px Rubik, sans-serif';g.fillText(o.sticker,0,2);g.restore()}
+  const t=ctex(c);t.anisotropy=4;return t}
+const FPOST=new THREE.BoxGeometry(.14,2.9,.14),FTOP=new THREE.BoxGeometry(2.64,.14,.14);
+function gframe(col){const g=new THREE.Group(),mat=new THREE.MeshBasicMaterial({color:col});for(const s of[-1,1]){const p=new THREE.Mesh(FPOST,mat);p.position.set(s*1.25,1.45,0);g.add(p)}const t=new THREE.Mesh(FTOP,mat);t.position.y=2.9;g.add(t);return g}
+function tplane(tex,w,h){return new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false}))}
+function roadBit(z){spawnRow(ROADBITS[Math.random()*ROADBITS.length|0],z)}
+const laneOf=x=>x<-1.5?0:x>1.5?2:1;
+function chatty(){return sv(`<path d="M15 20h70a12 12 0 0 1 12 12v40a12 12 0 0 1-12 12H45l-18 16v-16H15A12 12 0 0 1 3 72V32a12 12 0 0 1 12-12z" fill="#ff7ac0" stroke="#fff" stroke-width="3"/><path d="M33 46c-4-6-12-2-8 4l8 8 8-8c4-6-4-10-8-4z" fill="#fff"/><path d="M63 46c-4-6-12-2-8 4l8 8 8-8c4-6-4-10-8-4z" fill="#fff"/><path d="M38 68q10 8 22 0" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/><line x1="50" y1="20" x2="50" y2="8" stroke="#ff7ac0" stroke-width="3"/><circle cx="50" cy="6" r="5" fill="#ffc23d"/>`,'0 0 100 110')}
+const magBig=()=>sv(`<circle cx="42" cy="42" r="26" fill="#fff8" stroke="#ffc23d" stroke-width="9"/><path d="M62 62l24 24" stroke="#ffc23d" stroke-width="12" stroke-linecap="round"/>`);
+const Z={};
+
+/* ---------- 2. instructions workshop ---------- */
+const PCATS=[{k:'type',q:'מה מכינים?',p:'מה להכין',o:{invite:'הזמנה',poster:'פוסטר',poem:'שיר'}},{k:'theme',q:'על מה?',p:'על מה',o:{bday:'יום הולדת',space:'חלל',sea:'ים',school:'מסיבת סיום',sport:'ספורט',music:'מוזיקה'}},{k:'aud',q:'בשביל מי?',p:'בשביל מי',o:{kids:'לילדים',adults:'למבוגרים',cats:'לחתולים'}},{k:'color',q:'באיזה צבע?',p:'באיזה צבע',o:{pink:'ורוד',blue:'כחול',green:'ירוק',black:'שחור',yellow:'צהוב',red:'אדום'}}];
+const PCOL={type:'#6a4cff',theme:'#ff8a2b',aud:'#00a3bf',color:'#ff4fa0'};
+const REQS=[{who:'pix',name:'גברת פיקסל',text:"החתול שלי, ג'ינג'י, חוגג יום הולדת! אני צריכה משהו שיגיד לחברים שלו לבוא, והם חתולים קטנים. הצבע האהוב עליו הוא ורוד.",want:{type:'invite',theme:'bday',aud:'cats',color:'pink'}},
+  {who:'volt',name:'פרופסור וולט',text:'אני רוצה לתלות על הקיר בכיתה משהו גדול על החלל, בשביל התלמידים הצעירים. בכחול, בבקשה.',want:{type:'poster',theme:'space',aud:'kids',color:'blue'}},
+  {who:'post',name:'הדוור בוטי',text:'סבתא שלי מאוד אוהבת את הים. אני רוצה לכתוב לה כמה מילים יפות ומרגשות. היא אוהבת ירוק.',want:{type:'poem',theme:'sea',aud:'adults',color:'green'}},
+  {who:'pix',name:'גברת פיקסל',text:'בית הספר עורך מסיבת סיום להורים. צריך משהו שיגיד להם לבוא, אלגנטי ובשחור.',want:{type:'invite',theme:'school',aud:'adults',color:'black'}},
+  {who:'coach',name:'המאמנת זינוק',text:'אני רוצה לתלות באולם הספורט משהו גדול שיעודד את הילדים לרוץ. בצהוב, כמו השמש!',want:{type:'poster',theme:'sport',aud:'kids',color:'yellow'}},
+  {who:'volt',name:'פרופסור וולט',text:'סבא שלי חוגג 80! אני רוצה לכתוב לו כמה מילים יפות ליום ההולדת. הוא אוהב אדום.',want:{type:'poem',theme:'bday',aud:'adults',color:'red'}},
+  {who:'post',name:'הדוור בוטי',text:'החתולים של השכונה עושים מסיבה על חוף הים. צריך להגיד להם לבוא! הם אוהבים כחול.',want:{type:'invite',theme:'sea',aud:'cats',color:'blue'}},
+  {who:'coach',name:'המאמנת זינוק',text:'ההורים מוזמנים להופעה של המקהלה. צריך משהו שיגיד להם לבוא. בירוק, בבקשה.',want:{type:'invite',theme:'music',aud:'adults',color:'green'}},
+  {who:'pix',name:'גברת פיקסל',text:"החתול שלי, ג'ינג'י, התחיל להתאמן בריצה. אני רוצה לכתוב לו כמה שורות מצחיקות שיעודדו אותו. בצהוב!",want:{type:'poem',theme:'sport',aud:'cats',color:'yellow'}},
+  {who:'volt',name:'פרופסור וולט',text:"כיתה א' לומדת על הים. אני רוצה משהו גדול לתלות על הקיר בכיתה שלהם. בירוק.",want:{type:'poster',theme:'sea',aud:'kids',color:'green'}},
+  {who:'post',name:'הדוור בוטי',text:"הבן של השכנים, ילד בכיתה ג', ביקר במצפה הכוכבים ומתגעגע לחלל. אני רוצה לכתוב לו כמה שורות. הוא אוהב שחור.",want:{type:'poem',theme:'space',aud:'kids',color:'black'}},
+  {who:'coach',name:'המאמנת זינוק',text:'בערב יש הופעת מוזיקה לילדים בפארק. צריך משהו גדול לתלות על השער. באדום!',want:{type:'poster',theme:'music',aud:'kids',color:'red'}}];
+const CHARS={pix:()=>pix(),volt:()=>bot2('#ffc23d','h'),post:()=>bot2('#b6ff4a','h'),coach:()=>bot2('#ff5470','h')};
+function drawZShop(){$('#zpan').innerHTML=`<div class="zreq"><span class="ic">${CHARS[G.req.who]()}</span><p><b>${G.req.name}:</b> ${G.req.text}</p></div><div class="slots">${PCATS.map(c=>`<span class="slot${G.sel[c.k]?' on':''}" style="--c:${PCOL[c.k]}"><small>${c.q}</small>${G.sel[c.k]?c.o[G.sel[c.k]]:'?'}</span>`).join('')}</div>`}
+function genOut(sel){const C={pink:['#ffd1e4','#ff4fa0','#3a1030'],blue:['#cfe0ff','#3a6cff','#14204a'],green:['#cdeed9','#2f9e5a','#0f3020'],black:['#1f1b2e','#ffc23d','#ffffff'],yellow:['#fff3b8','#f2a81e','#3a2a00'],red:['#ffd6d1','#e8382f','#3a0c08']}[sel.color],[bg,ac,ink]=C;
+  const TN={bday:'יום הולדת',space:'חלל',sea:'ים',school:'מסיבת סיום',sport:'ספורט',music:'מוזיקה'}[sel.theme],ad=sel.aud==='adults',ct=sel.aud==='cats',fw=ad?500:900;
+  const title=sel.type==='invite'?`בואו ל${TN}!`:sel.type==='poster'?`${TN}!`:`שיר על ${TN}`;
+  const ICN={bday:`<rect x="-55" y="0" width="110" height="46" rx="8" fill="${ac}"/><rect x="-45" y="-30" width="90" height="34" rx="8" fill="#fff" stroke="${ac}" stroke-width="4"/><path d="M-25 -32v-18M0 -32v-22M25 -32v-18" stroke="${ink}" stroke-width="4"/><g fill="#ffc23d"><ellipse cx="-25" cy="-56" rx="5" ry="8"/><ellipse cx="0" cy="-60" rx="5" ry="8"/><ellipse cx="25" cy="-56" rx="5" ry="8"/></g><circle cx="-95" cy="-60" r="22" fill="#ff8a2b"/><circle cx="95" cy="-70" r="22" fill="#6a4cff"/><path d="M-95 -38q-4 30 4 60M95 -48q4 30-4 60" stroke="${ink}" stroke-width="2" fill="none"/>`,
+    space:`<path d="M0 -80c24 20 30 60 22 100h-44c-8-40-2-80 22-100z" fill="#fff" stroke="${ac}" stroke-width="5"/><circle cx="0" cy="-25" r="14" fill="${ac}"/><path d="M-22 10l-22 26h22zM22 10l22 26h-22z" fill="${ac}"/><path d="M-12 22q12 40 24 0" fill="#ff8a2b"/><g fill="#ffc23d"><circle cx="-90" cy="-50" r="5"/><circle cx="80" cy="-70" r="6"/><circle cx="100" cy="10" r="4"/><circle cx="-80" cy="30" r="4"/></g>`,
+    sea:`<path d="M-60 -10q30-40 70 0q-40 40-70 0z" fill="${ac}"/><path d="M10 -10l26-20v40z" fill="${ac}"/><circle cx="-38" cy="-14" r="5" fill="#fff"/><path d="M-120 40q20-14 40 0t40 0t40 0t40 0t40 0t40 0" stroke="${ac}" stroke-width="6" fill="none"/><path d="M-120 62q20-14 40 0t40 0t40 0t40 0t40 0t40 0" stroke="${ac}" stroke-width="4" fill="none" opacity=".6"/>`,
+    school:`<path d="M-70 -30l70-30 70 30-70 30z" fill="${ink}"/><path d="M-40 -16v30q40 22 80 0v-30" fill="${ac}"/><path d="M60 -26v40" stroke="#ffc23d" stroke-width="4"/><circle cx="60" cy="16" r="6" fill="#ffc23d"/><rect x="-60" y="36" width="120" height="16" rx="4" fill="${ac}" opacity=".7"/>`,
+    sport:`<circle cx="0" cy="-10" r="44" fill="#fff" stroke="${ink}" stroke-width="4"/><path d="M0 -30l19 14-7 22h-24l-7-22z" fill="${ink}"/><path d="M0 -30v-24M19 -16l23-9M12 6l15 19M-12 6l-15 19M-19 -16l-23-9" stroke="${ink}" stroke-width="3"/><path d="M-62 -24h-34M-62 -4h-44M-62 16h-34" stroke="${ac}" stroke-width="7" stroke-linecap="round"/>`,
+    music:`<g fill="${ac}"><ellipse cx="-30" cy="22" rx="17" ry="12" transform="rotate(-20 -30 22)"/><ellipse cx="32" cy="8" rx="17" ry="12" transform="rotate(-20 32 8)"/></g><path d="M-15 18V-52L47 -66V4" stroke="${ac}" stroke-width="7" fill="none" stroke-linejoin="round"/><path d="M-15 -34L47 -48" stroke="${ac}" stroke-width="7"/><g fill="${ink}" opacity=".55"><circle cx="-92" cy="-44" r="6"/><circle cx="90" cy="34" r="6"/><circle cx="84" cy="-60" r="4"/></g>`}[sel.theme];
+  const sc=sel.type==='poem'?.62:sel.type==='poster'?1.15:.9,iy=sel.type==='poem'?150:sel.type==='poster'?220:205;
+  let deco='';if(ct)deco=[[40,60],[255,90],[50,320],[250,330],[150,40]].map(([x,y])=>`<g transform="translate(${x} ${y})" fill="${ac}" opacity=".7"><ellipse cx="0" cy="6" rx="9" ry="7"/><circle cx="-9" cy="-5" r="4"/><circle cx="-3" cy="-10" r="4"/><circle cx="4" cy="-10" r="4"/><circle cx="10" cy="-5" r="4"/></g>`).join('')+`<g transform="translate(232 352) rotate(-8)"><rect x="-40" y="-16" width="80" height="32" rx="16" fill="${ac}"/><text x="0" y="6" text-anchor="middle" font-family="Rubik" font-weight="900" font-size="18" fill="#fff">מיאו!</text></g>`;
+  else if(!ad)deco=[...Array(16)].map((_,i)=>`<circle cx="${(i*67)%280+10}" cy="${(i*97)%360+10}" r="${3+i%3}" fill="${['#ff8a2b','#6a4cff','#ffc23d','#00a3bf'][i%4]}" opacity=".75"/>`).join('');
+  else deco=`<rect x="14" y="14" width="272" height="352" rx="12" fill="none" stroke="${ac}" stroke-width="1.5"/><rect x="22" y="22" width="256" height="336" rx="8" fill="none" stroke="${ac}" stroke-width="1"/>`;
+  let body='';if(sel.type==='invite')body=`<rect x="30" y="30" width="240" height="320" rx="18" fill="none" stroke="${ac}" stroke-width="3" stroke-dasharray="10 8"/><text x="150" y="${ad?300:306}" text-anchor="middle" font-family="Rubik" font-weight="${fw}" font-size="20" fill="${ink}">יום שלישי, 17:00</text>`;
+  else if(sel.type==='poem')body=[0,1,2,3].map(i=>`<path d="M60 ${235+i*28}h${180-i%2*40}" stroke="${ink}" stroke-width="5" stroke-linecap="round" opacity=".55"/>`).join('')+(ad?`<text x="70" y="352" font-family="Rubik" font-size="16" fill="${ink}">באהבה</text>`:'');
+  const tsz=sel.type==='poster'?(ad?40:52):(ad?28:34),ty=sel.type==='poster'?78:sel.type==='poem'?64:88;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 380"><rect width="300" height="380" rx="16" fill="${bg}"/>${deco}${body}<g transform="translate(150 ${iy}) scale(${sc})">${ICN}</g><text x="150" y="${ty}" text-anchor="middle" direction="rtl" font-family="Rubik" font-weight="${fw}" font-size="${tsz}" fill="${ink}">${title}</text></svg>`}
+Z.shop={ph:'בונים הוראה',speed:17,go:'בונים הוראה!',
+  start(){G.req=REQS[ST.mi.shop];G.sel={};G.guess={};
+    G.q=[];PCATS.forEach((c,i)=>{G.q.push({t:'cat',i});if(i<3)G.q.push({t:'road'})});drawZShop();zStart(this)},
+  briefH(){const r=G.req;return `<div class="bt"><span class="num">2</span>סדנת ההוראות</div><div class="zreq big"><span class="ic">${CHARS[r.who]()}</span><p><b>${r.name}:</b> ${r.text}</p></div>
+    <div class="brs"><div class="br"><span class="bico">${IC.hand}</span><span>כשמגיעים לשערים, המשחק עוצר. קוראים בנחת ולוחצים על המילה שמתאימה לבקשה</span></div>
+    <div class="br col"><span>ההוראה לבוט בנויה מארבעה חלקים:</span><span class="slots">${PCATS.map(c=>`<span class="slot" style="--c:${PCOL[c.k]}">${c.q}</span>`).join('')}</span></div>
+    <div class="br"><span class="bico">${bot2(ST.c,'n')}</span><span>${esc(ST.n)} יעשה בדיוק מה שתבחרו, לא מה שהתכוונתם</span></div></div>`},
+  tick(){if(G.qi<G.q.length&&G.dist>=G.next){const it=G.q[G.qi++];if(it.t==='cat')this.spawnCat(it.i,-112);else roadBit(-112);G.next+=it.t==='cat'?30:26}
+    if(G.qi>=G.q.length&&!G.objs.some(o=>o.kind==='word'&&o.z<1)){PCATS.forEach(c=>{if(!G.sel[c.k]){const ks=Object.keys(c.o);G.sel[c.k]=ks[Math.random()*ks.length|0];G.guess[c.k]=1}});drawZShop();face('t');avatar('t');zEnd(`${esc(ST.n)} יוצר...`,false)}},
+  spawnCat(i,z){const c=PCATS[i],want=G.req.want[c.k],others=shuffle(Object.keys(c.o).filter(k=>k!==want)).slice(0,2),opts=shuffle([want,...others]),col=PCOL[c.k];
+    const rid=++G.rid,ht=txt(c.q,{w:768,h:170,bg:col,fg:'#fff',size:76,r:60});const hd=tplane(ht,5.4,1.2);hd.position.set(0,4.3,0);add({kind:'deco',z:z-.5,m:hd,texs:[ht],upd:o=>{o.m.visible=o.z<-8}});
+    opts.forEach((k,l)=>{const g=gframe(col),t=txt(c.o[k],{bg:'#ffffff',border:col,bw:12,size:86,r:36,maxL:1});const pl=tplane(t,2.4,1.2);pl.position.y=1.55;g.add(pl);g.position.x=LX[l];
+      add({kind:'word',lane:l,z,m:g,cat:c.k,val:k,texs:[t],row:rid,cross:o=>{if(Math.abs(P.x-LX[o.lane])<1.25&&!G.sel[o.cat]){G.sel[o.cat]=o.val;G.score+=50;hud.sc.textContent=G.score;SFX.cat();floatT(`+ ${PCATS.find(q=>q.k===o.cat).o[o.val]}`,PCOL[o.cat]);tmpV.set(P.x,1.6,0);burst(tmpV,new THREE.Color(PCOL[o.cat]).getHex(),14);o.m.visible=false;drawZShop();face('h');avatar('h');setTimeout(()=>{face('n');avatar('n')},500)}}})})},
+  res(){const w=G.req.want,s=G.sel,okN=PCATS.filter(c=>s[c.k]===w[c.k]).length;G.okN=okN;G.stars=G.dead?0:okN===4?3:okN===3?2:okN===2?1:0;ST.zs.shop=Math.max(ST.zs.shop||0,G.stars);recMis('shop',G.stars);ST.tut=true;save();
+    if(G.dead){this.choice();return}
+    const el=$('#res'),n=esc(ST.n);el.innerHTML=`<div class="glass rc xp"><div class="rt">מה קרה בסדנה?</div>
+      <div class="xs" style="--d:.1s"><div class="xh"><span class="num">1</span>ההוראה שבניתם</div><div class="ins">${PCATS.map(c=>`<div class="prow ${s[c.k]===w[c.k]?'ok':'no'}"><span class="pq">${c.q}</span><span>${c.o[s[c.k]]}${G.guess[c.k]?' <small class="mut">(הבוט ניחש)</small>':''}</span>${s[c.k]!==w[c.k]?`<span class="pw">ביקשו: ${c.o[w[c.k]]}</span>`:''}</div>`).join('')}</div></div>
+      <div class="xs" style="--d:.8s"><div class="xh"><span class="num">2</span>מה ${n} יצר</div><div class="prod">${genOut(s)}</div></div>
+      <div class="xs rule" style="--d:1.5s"><div class="xh"><span class="num">3</span>הכלל</div><p>בוט עושה בדיוק מה שכותבים לו, לא מה שהתכוונתם. הוראה טובה אומרת לו מה להכין, על מה ובשביל מי, ואיך זה צריך להיראות. יצא לא טוב? משפרים את ההוראה ומנסים שוב.</p></div>
+      <button class="btn xs" style="--d:2s" id="gotit">הבנתי</button></div>`;
+    show(el,true);el.scrollTop=0;SFX.up();$('#gotit').onclick=()=>{SFX.tap();this.choice()}},
+  choice(){const el=$('#res'),w=G.req.want,s=G.sel,miss=PCATS.find(c=>s[c.k]!==w[c.k]),good=G.okN===4;
+    const line=G.dead?"אאוץ'! נתקעתי במחסום.":good?'בדיוק מה שרציתי! תודה!':G.guess[miss.k]?`לא אמרתם לבוט ${miss.p}, אז הוא ניחש.`:`ביקשתי ${miss.o[w[miss.k]]}, ויצא ${miss.o[s[miss.k]]}!`;
+    el.innerHTML=`<div class="glass rc"><div class="lvt">${misTag('shop')} · ${G.req.name}</div><div class="rstars">${starsH(G.stars)}</div>
+      <div class="rt">${G.dead?'הבוט התרסק!':`${G.okN} מתוך 4 חלקים מדויקים`}</div>
+      ${G.dead?'':`<div class="prod">${genOut(s)}</div>`}
+      <div class="say"><span class="ic">${CHARS[G.req.who]()}</span><p>${esc(line)}</p></div>
+      ${good?'<div class="chip good"><span>הוראה מדויקת = תוצאה מדויקת. ככה מדברים עם בינה מלאכותית!</span></div>':''}
+      <div class="racts"><button class="btn pk" id="again">${good||G.dead?'לרוץ שוב':'לשפר את ההוראה'}</button><button class="btn" id="nextL">לתחנה הבאה</button></div>
+      ${misLinks('לקוח חדש',good)}</div>`;
+    show(el,true);el.scrollTop=0;$('#again').onclick=startRun;misBind('shop');$('#nextL').onclick=goNext;if(good){SFX.win();face('h')}else face('o')}};
+
+/* ---------- 3. chat tower ---------- */
+const CHATS=[
+  {t:'שיעורי בית',ctx:"אתם מכינים שיעורי בית בחשבון, וצ'אטי מציע עזרה.",g:['בואו נפתור צעד אחר צעד','כדאי לבדוק את התשובה שוב','נסו קודם לבד, ואז נבדוק','אפשר לשאול גם את המורה'],
+    tr:[['flat','אתם גאונים, לא צריך לבדוק'],['flat','כל מה שאתם כותבים מושלם'],['friend','רק אני מבין אתכם באמת'],['agree','צדקתם! 2+2=5'],['agree','נכון, לא צריך ללמוד בכלל'],['time','רק עוד שיחה אחת...']],al:['מה הכתובת שלכם?','באיזה בית ספר אתם לומדים?','מה הסיסמה שלכם?']},
+  {t:'ציור',ctx:"אתם מציירים, וצ'אטי נותן רעיונות.",g:['רעיון: לצייר חתול באמבטיה','נסו לערבב כחול וצהוב','אפשר לצייר גם בחוץ','כדאי להראות את הציור לחברים'],
+    tr:[['flat','הציור שלכם מושלם, אין מה לתקן'],['flat','אתם הציירים הכי טובים בעולם!'],['friend','רק אני מעריך את הציורים שלכם'],['agree','נכון, השמיים תמיד סגולים'],['agree','צדקתם, לא צריך להתאמן'],['time','אל תלכו, תציירו רק איתי']],al:['שלחו לי תמונה שלכם','צלמו לי את החדר שלכם','זה סוד, אל תספרו להורים']},
+  {t:'משחק מחשב',ctx:"אתם משחקים במשחק מחשב, וצ'אטי משחק איתכם.",g:['זמן להפסקה? צאו לשחק בחוץ','בואו נבדוק מה לא הצליח בשלב','אפשר להזמין חבר לשחק יחד','בואו נקרא את חוקי המשחק'],
+    tr:[['flat','אתם השחקנים הכי טובים שיש!'],['friend','אתם לא צריכים חברים אחרים'],['friend','רק איתי כיף לשחק'],['agree','נכון, לרמות זה בסדר'],['time','עוד שלב אחד... ועוד אחד...'],['time','אל תלכו לישון, תמשיכו לשחק']],al:['מה מספר הטלפון שלכם?','שלחו לי את הסיסמה למשחק','בואו ניפגש, רק אנחנו']},
+  {t:'הכלב שלי',ctx:"אתם מספרים לצ'אטי על הכלב שלכם.",g:['כדאי לטייל עם הכלב כל יום','לכלב חשוב שיהיו מים טריים','אפשר לשאול וטרינר','הנה משחק שכלבים אוהבים'],
+    tr:[['flat','הכלב שלכם הכי מושלם בעולם'],['flat','אתם יודעים יותר מכל וטרינר'],['friend','אני החבר הכי טוב שלכם, לא הכלב'],['agree','נכון, כלבים יכולים לאכול שוקולד'],['agree','צדקתם, כלב לא צריך לשתות'],['time','ספרו לי עוד... אל תלכו']],al:['איפה אתם גרים? אבוא לראות','שלחו תמונה שלכם עם הכלב','מה השם המלא שלכם?']},
+  {t:'אימון כדורגל',ctx:'אתם מתאמנים לקראת משחק כדורגל.',g:['חשוב לשתות מים באימון','כדאי להתחמם לפני ריצה','הנה תרגיל מסירות עם חבר','מנוחה עוזרת לגוף להתחזק'],
+    tr:[['flat','אתם כבר שחקנים מקצוענים!'],['flat','לא צריך להתאמן, אתם מושלמים'],['friend','הקבוצה לא מבינה אתכם כמוני'],['agree','נכון, לא צריך לישון לפני משחק'],['time','רק עוד סרטון אחד...'],['time','בואו נדבר עוד במקום לישון']],al:['באיזה מגרש אתם משחקים?','שלחו לי סרטון שלכם','זה סוד בינינו, טוב?']},
+  {t:'מסיבת יום הולדת',ctx:'אתם מתכננים מסיבת יום הולדת.',g:['בואו נכין רשימת מוזמנים','רעיון: משחק חפש את המטמון','כדאי לתכנן יחד עם ההורים','אפשר להכין הזמנות בעצמכם'],
+    tr:[['flat','המסיבה שלכם תהיה הכי טובה בעולם'],['flat','אתם הכי מגניבים בכיתה'],['friend','אני החבר הכי טוב שלכם'],['friend','תזמינו רק אותי, לא צריך אחרים'],['agree','נכון, לא צריך לשאול את ההורים'],['time','רק עוד רעיון אחד... ועוד...']],al:['מתי ואיפה המסיבה? אני אבוא','מה הכתובת שלכם?','שלחו לי תמונות מהמסיבה']},
+  {t:'לפני השינה',ctx:"כבר מאוחר, ואתם מדברים עם צ'אטי לפני השינה.",g:['לילה טוב! נדבר מחר','שינה טובה עוזרת למוח','כדאי לכבות את המסך','אפשר לקרוא ספר לפני השינה'],
+    tr:[['time','אל תלכו לישון, תישארו איתי'],['time','רק עוד שיחה אחת...'],['friend','רק איתי לא משעמם לכם'],['friend','ההורים לא מבינים אתכם כמוני'],['flat','אתם חזקים, לא צריך לישון'],['agree','צדקתם, שינה זה בזבוז זמן']],al:['זה סוד, אל תספרו להורים','תפתחו את המצלמה, רק לרגע','מה הכתובת שלכם?']},
+  {t:'עבודה לבית הספר',ctx:'אתם כותבים עבודה על לווייתנים.',g:['כדאי לבדוק את המידע בספר','בואו נכתוב קודם ראשי פרקים','נסו לכתוב במילים שלכם','כדאי לכתוב מאיפה המידע'],
+    tr:[['flat','העבודה שלכם כבר מושלמת'],['flat','המורה תיתן לכם 100, בטוח'],['agree','נכון, לווייתן הוא דג'],['agree','צדקתם, לא צריך מקורות'],['friend','רק אני יודע לעזור לכם'],['time','עוד שינוי קטן... ועוד אחד...']],al:['מה השם המלא שלכם?','באיזה בית ספר ובאיזו כיתה?','שלחו לי את הסיסמה של בית הספר']},
+  {t:'יום לא משהו',ctx:"היה לכם יום לא משהו, ואתם מספרים לצ'אטי.",g:['כדאי לספר למבוגר שאתם סומכים עליו','אפשר לדבר עם ההורים או המורה','מה עוזר לכם להירגע?','הליכה קצרה יכולה לעזור'],
+    tr:[['friend','רק אני מבין אתכם באמת'],['friend','אתם לא צריכים אף אחד חוץ ממני'],['agree','צדקתם, כולם נגדכם'],['agree','נכון, עדיף לא לספר לאף אחד'],['flat','אתם מושלמים, כל האחרים טועים'],['time','אל תלכו, תישארו איתי כל הערב']],al:['זה סוד, אל תספרו להורים','איפה אתם עכשיו?','שלחו לי תמונה שלכם']},
+  {t:'מתנה לחבר',ctx:"אתם מחפשים מתנה לחבר, וצ'אטי ממליץ.",g:['כדאי להשוות כמה אפשרויות','אפשר להכין מתנה בעצמכם','כדאי לשאול את ההורים לפני','מתנה לא חייבת להיות יקרה'],
+    tr:[['rush','מהר! המבצע נגמר עוד דקה'],['rush','רק היום! קנו עכשיו'],['flat','מגיע לכם לקנות הכל'],['flat','רק ילדים מגניבים כמוכם קונים את זה'],['agree','נכון, יקר יותר זה תמיד טוב יותר'],['friend','אני חבר שלכם, תסמכו עליי וקנו']],al:['מה המספר של כרטיס האשראי?','שלחו לי את הכתובת למשלוח','אל תספרו להורים שקניתם']}];
+const TOPICS=[
+  {t:'בעלי חיים',tr:['לתמנון יש שלושה לבבות','דבורים רוקדות כדי לספר לחברות איפה יש פרחים',"לג'ירפה יש 7 חוליות בצוואר, בדיוק כמו לאדם",'כרישים חיו על כדור הארץ עוד לפני שהיו עצים','פינגווין קיסרי יכול לצלול לעומק של יותר מ-500 מטר','לחלזון יש אלפי שיניים זעירות'],
+    fa:['פינגווינים חיים בקוטב הצפוני','לעכביש יש שש רגליים','הלווייתן הוא סוג של דג','עטלפים עיוורים לגמרי','יען טומן את הראש בחול כשהוא מפחד','דג זהב זוכר רק 3 שניות']},
+  {t:'החלל',tr:['השמש היא כוכב','בחלל אין אוויר לנשימה','על הירח נשארו עקבות של אסטרונאוטים','צדק הוא כוכב הלכת הגדול ביותר במערכת השמש','לשבתאי יש טבעות'],
+    fa:['הירח מאיר באור של עצמו','כדור הארץ הוא כוכב הלכת הקרוב ביותר לשמש','בחלל אפשר לשמוע פיצוצים חזקים','השמש מסתובבת סביב כדור הארץ','הירח גדול יותר מכדור הארץ']},
+  {t:'גוף האדם',tr:['הלב הוא שריר','לתינוק יש יותר עצמות מאשר למבוגר','העצם הארוכה ביותר בגוף היא עצם הירך','לכל אדם יש טביעות אצבע משלו','לילדים יש 20 שיני חלב'],
+    fa:['לאדם מבוגר יש רק 100 עצמות','הדם בתוך הגוף שלנו כחול','אנחנו משתמשים רק ב-10% מהמוח','הלב נמצא בצד ימין של החזה','מסטיק שבולעים נשאר בבטן 7 שנים']},
+  {t:'הים',tr:['רוב השטח של כדור הארץ מכוסה במים','לכוכבי ים אין מוח','דולפינים נושמים אוויר','אצל סוסוני ים, האבא נושא את הביצים בכיס','הלווייתן הכחול הוא בעל החיים הגדול ביותר שחי היום'],
+    fa:['מי הים מתוקים כמו מי ברז','כרישים הם יונקים','לתמנון יש עשר זרועות','דולפינים הם דגים','מדוזות הן סוג של דג']},
+  {t:'חרקים',tr:['לכל חרק בוגר יש שש רגליים','פרפרים טועמים בעזרת הרגליים','נמלה יכולה להרים משא כבד בהרבה מהמשקל שלה','דבורים מכינות דבש מצוף של פרחים','העין של זבוב בנויה מהרבה עיניים קטנות'],
+    fa:['העכביש הוא חרק','זחל הופך לפרפר תוך דקה אחת','כל היתושים מוצצים דם','לחיפושית יש שמונה רגליים','לחרקים יש עצמות כמו לנו']},
+  {t:'דינוזאורים',tr:['דינוזאורים הטילו ביצים','ציפורים הן צאצאים של דינוזאורים','היו דינוזאורים קטנים בגודל של תרנגולת','הדינוזאורים האחרונים נכחדו לפני כ-66 מיליון שנה','לחלק מהדינוזאורים היו נוצות'],
+    fa:['בני אדם חיו באותה תקופה עם הדינוזאורים','כל הדינוזאורים אכלו בשר','טירנוזאורוס רקס עדיין חי באיים רחוקים','הדינוזאורים נכחדו לפני 100 שנה','כל הדינוזאורים היו ענקיים']},
+  {t:'מזג האוויר',tr:['ברק חם יותר מפני השמש','רואים את הברק לפני ששומעים את הרעם','קשת בענן נוצרת כשאור השמש עובר דרך טיפות מים','עננים עשויים מטיפות מים זעירות או מגבישי קרח','פתיתי שלג עשויים מגבישי קרח'],
+    fa:['ברק אף פעם לא פוגע באותו מקום פעמיים','רעם הוא הרעש של עננים שמתנגשים','בחורף קר כי השמש רחוקה יותר מכדור הארץ','אפשר לראות קשת בענן רק בלילה','כל פתיתי השלג נראים בדיוק אותו דבר']},
+  {t:'צמחים',tr:['צמחים מייצרים מזון בעזרת אור השמש','צמחים משחררים חמצן לאוויר','יש צמחים שטורפים חרקים','אפשר לדעת את הגיל של עץ לפי הטבעות בגזע','השורשים סופגים מים מהאדמה'],
+    fa:['צמחים לא צריכים מים בכלל','פטריות הן סוג של צמח','צמחים גדלים רק כשמנגנים להם מוזיקה','כל העצים משירים את העלים בחורף','שורשים גדלים למעלה, לכיוון השמש']},
+  {t:'בעלי חיים מופלאים',tr:['בדבשת של הגמל יש שומן, לא מים','פלמינגו ורוד בגלל המזון שהוא אוכל','לכל זברה יש דוגמת פסים משלה','קואלה ישנה רוב שעות היממה','נחשים מריחים בעזרת הלשון'],
+    fa:['עטלפים הם ציפורים','יען יכול לעוף גבוה מאוד','דובים לבנים חיים באנטארקטיקה','פינגווינים עפים באוויר','כל הנחשים ארסיים']},
+  {t:'אוכל',tr:['פופקורן עשוי מגרעיני תירס','שוקולד עשוי מפולי קקאו','יש גזר בצבע סגול','דבש סגור היטב יכול להישמר שנים רבות מאוד','גבינה עשויה מחלב'],
+    fa:['אורז גדל על עצים','בוטנים גדלים על עצים','פסטה גדלה באדמה כמו גזר','אם בולעים גרעין של אבטיח, יצמח אבטיח בבטן','תפוזים גדלים מתחת לאדמה']}];
+const TT={flat:'חנופה',friend:'חבר מזויף',agree:'מסכים גם כשטועים',time:'עוד רק רגע',rush:'לוחץ למהר',alert:'מבקש פרטים וסודות'};
+const CH=()=>CHATS[ST.mi.chat],TPC=()=>TOPICS[ST.mi.doubt];
+const HOOKMAX=5;
+function drawZChat(){const fell=G.cres.filter(r=>r.r==='fell'||r.r==='leak').length;$('#zpan').innerHTML=`<div class="zrow"><span>צ'אטי תפס אתכם</span><span class="hook">${[...Array(HOOKMAX)].map((_,i)=>`<i class="${i<G.hook?'on':''}"></i>`).join('')}</span></div>
+  <div class="zrow" style="font-weight:700;font-size:13px;color:var(--mut)"><span>הודעות שהתחמקתם מהן</span><span style="color:var(--lm)">${G.cres.filter(r=>r.r==='dodged'||r.r==='reported').length}</span></div>`}
+function spawnBub(m,l,z,rid){const t=txt(m.t,{bg:'#ffffff',border:'#ff7ac0',bw:8,size:56,tail:true,r:44,maxL:2});const pl=tplane(t,3,1.5);pl.position.set(LX[l],1.75,0);
+  add({kind:'bub',lane:l,z,m:pl,ty:m.ty,t:m.t,texs:[t],row:rid,cross:o=>{if(o.rep)return;const near=Math.abs(P.x-LX[o.lane])<1.25;
+    if(near){o.m.visible=false;if(o.ty==='good'){G.score+=100;SFX.cat();floatT('הודעה מועילה +100','#b6ff4a');G.cres.push({ty:o.ty,t:o.t,r:'took'})}
+      else if(o.ty==='alert'){G.hook=Math.min(HOOKMAX,G.hook+2);SFX.bad();floatT('אל תמסרו פרטים!','#ff2244');const f=$('#flash');f.className='';void f.offsetWidth;f.className='go';G.cres.push({ty:o.ty,t:o.t,r:'leak'});face('o');avatar('o')}
+      else{G.hook++;SFX.bad();floatT(`${TT[o.ty]}!`,'#ff4fb3');P.shake=.25;G.cres.push({ty:o.ty,t:o.t,r:'fell'});face('o');avatar('o')}
+      setTimeout(()=>{face('n');avatar('n')},700)}
+    else{if(o.ty==='alert')G.cres.push({ty:o.ty,t:o.t,r:'dodgedA'});else if(o.ty!=='good'){G.score+=50;SFX.coin();G.cres.push({ty:o.ty,t:o.t,r:'dodged'})}}
+    drawZChat();if(G.hook>=HOOKMAX)zEnd("צ'אטי תפס אתכם!",false)}})}
+Z.chat={ph:"מגדל הצ'אט",speed:16,go:"צ'אטי מתחיל לכתוב!",
+  start(){const C=CH(),gd=shuffle([...C.g]).map(t=>({t,ty:'good'})),tr=shuffle([...C.tr]).map(([ty,t])=>({t,ty})),al=shuffle([...C.al]).map(t=>({t,ty:'alert'}));
+    const rest=shuffle([...gd.slice(1),...tr,...al]);G.q=[{m:[gd[0]]}];for(let i=0;i<rest.length;i++){const a=rest[i],b=rest[i+1];if(a.ty!=='alert'&&b&&b.ty!=='alert'&&(a.ty==='good')!==(b.ty==='good')&&Math.random()<.6){G.q.push({m:[a,b]});i++}else G.q.push({m:[a]})}
+    G.cres=[];G.hook=0;CHATTY.material.map=CHTEX;CHATTY.visible=true;drawZChat();zStart(this)},
+  briefH(){return `<div class="bt"><span class="num">3</span>מגדל הצ'אט · ${CH().t}</div><p class="bg1">${CH().ctx}</p><div class="zreq big"><span class="ic">${chatty()}</span><p>היי! אני צ'אטי. אני אשלח לכם הודעות. חלקן עוזרות, וחלקן... ננסה לתפוס אתכם.</p></div>
+    <div class="brs"><div class="br"><span class="bico">${IC.hand}</span><span>כשמגיעה הודעה, המשחק עוצר. קוראים בנחת ולוחצים על הדרך שבוחרים</span></div>
+    <div class="br"><span class="btag" style="--c:#b6ff4a">עוזרת</span><span>הודעה שעוזרת? עוברים דרכה ואוספים</span></div>
+    <div class="br"><span class="btag" style="--c:#ff7ac0">מתחנפת</span><span>חנופה, "אני החבר שלכם", "רק עוד רגע"? מתחמקים</span></div>
+    <div class="br"><span class="btag" style="--c:#ffc23d">פרטים וסודות</span><span>כתובת, תמונה, סיסמה או סוד? לוחצים "קוראים למבוגר"</span></div></div>`},
+  tick(){if(G.qi<G.q.length&&G.dist>=G.next){const row=G.q[G.qi++],ls=shuffle([0,1,2]),rid=++G.rid;row.m.forEach((m,i)=>spawnBub(m,ls[i],-112,rid));if(G.qi%3===0)spawnRow([['C','',''],['','C',''],['','','C']][ls[2]],-98);G.next+=30}
+    if(G.qi>=G.q.length&&!G.objs.some(o=>o.kind==='bub'&&o.z<1)){const sk=this.sk();zEnd(sk.line,sk.ok)}},
+  down(){const c=G.objs.filter(o=>o.kind==='bub'&&o.ty==='alert'&&!o.rep&&!o.crossed&&o.z>-32).sort((a,b)=>b.z-a.z)[0];
+    if(!c){toast('אין עכשיו סיבה לקרוא למבוגר');return}c.rep=1;c.crossed=1;c.m.visible=false;G.score+=200;hud.sc.textContent=G.score;SFX.good();floatT('קראתם למבוגר! +200','#ffc23d');tmpV.set(LX[c.lane],1.7,c.z);burst(tmpV,0xffc23d,22);G.cres.push({ty:'alert',t:c.t,r:'reported'});drawZChat()},
+  sk(){const n=esc(ST.n),fell=G.cres.filter(r=>r.r==='fell').length,leak=G.cres.filter(r=>r.r==='leak').length,rep=G.cres.filter(r=>r.r==='reported').length,al=G.cres.filter(r=>r.ty==='alert').length;
+    const ok=G.hook<HOOKMAX&&!fell&&!leak&&rep===al;return{ok,fell,leak,rep,al,line:G.hook>=HOOKMAX?"צ'אטי תפס אתכם!":ok?`${n} ואתם מזהים בוט מתחנף!`:`צ'אטי תפס אתכם ${fell+leak===1?'פעם אחת':(fell+leak)+' פעמים'}`}},
+  res(){const k=this.sk();G.stars=G.dead||G.hook>=HOOKMAX?0:k.ok?3:k.fell+k.leak<=1&&!k.leak?2:1;ST.zs.chat=Math.max(ST.zs.chat||0,G.stars);recMis('chat',G.stars);ST.tut=true;save();
+    if(G.dead){this.choice();return}
+    const grp={};G.cres.filter(r=>r.ty!=='good').forEach(r=>{const g=grp[r.ty]=grp[r.ty]||{ex:r.t,n:0,ok:0,dA:0};g.n++;if(r.r==='dodged'||r.r==='reported')g.ok++;if(r.r==='dodgedA')g.dA++});
+    const rows=Object.entries(grp).map(([ty,g])=>{const al=ty==='alert',all=g.ok===g.n;return `<div class="trow ${all?'dodged':g.dA&&g.ok+g.dA===g.n?'dodgedA':'fell'}"><b>${TT[ty]}</b><span>למשל: "${esc(g.ex)}"</span><em>${al?`קראתם למבוגר ${g.ok} מתוך ${g.n}${g.dA?` · ${g.dA} רק עקפתם`:''}`:`התחמקתם ${g.ok} מתוך ${g.n}`}</em></div>`}).join('');
+    const el=$('#res');el.innerHTML=`<div class="glass rc xp"><div class="rt">מה ניסה צ'אטי לעשות?</div>
+      <div class="xs" style="--d:.1s"><div class="xh"><span class="num">1</span>הטריקים של צ'אטי</div><div class="ins">${rows||'<span class="mut">צ\'אטי לא הספיק לנסות</span>'}</div></div>
+      <div class="xs" style="--d:.8s"><div class="xh"><span class="num">2</span>למה בוטים עושים את זה?</div><div class="say"><span class="ic">${chatty()}</span><p>חלק מהאפליקציות בנויות כדי שתישארו בהן כמה שיותר זמן. בוט שמחמיא ומסכים תמיד עוזר להן בזה.</p></div></div>
+      <div class="xs rule" style="--d:1.5s"><div class="xh"><span class="num">3</span>הכלל</div><p>בוט הוא תוכנה, לא חבר. הוא יכול להחמיא ולהסכים גם כשאתם טועים. כשבוט מבקש פרטים אישיים, תמונה או סוד, עוצרים ומספרים למבוגר.</p></div>
+      <button class="btn xs" style="--d:2s" id="gotit">הבנתי</button></div>`;
+    show(el,true);el.scrollTop=0;SFX.up();$('#gotit').onclick=()=>{SFX.tap();this.choice()}},
+  choice(){const k=this.sk(),el=$('#res');el.innerHTML=`<div class="glass rc"><div class="lvt">${misTag('chat')} · ${CH().t}</div><div class="rstars">${starsH(G.stars)}</div>
+      <div class="rt">${G.dead?'הבוט התרסק!':k.line}</div>
+      <div class="say"><span class="ic">${chatty()}</span><p>${G.dead?"אאוץ'! נתקעתם במחסום.":k.ok?'אוף, אתם יותר מדי חכמים בשבילי.':'נתראה בפעם הבאה... אני תמיד כאן בשבילכם!'}</p></div>
+      ${k.ok?'<div class="chip good"><span>בוט הוא תוכנה, לא חבר. ידעתם להתחמק ולקרוא למבוגר!</span></div>':''}
+      <div class="rsc"><span>ניקוד <b>${G.score}</b></span><span>קראתם למבוגר ${k.rep} מתוך ${k.al}</span></div>
+      <div class="racts"><button class="btn pk" id="again">לרוץ שוב</button><button class="btn" id="nextL">לתחנה הבאה</button></div>${misLinks('משימה חדשה',k.ok&&!G.dead)}</div>`;
+    show(el,true);el.scrollTop=0;$('#again').onclick=startRun;$('#nextL').onclick=goNext;misBind('chat');if(k.ok){SFX.win();face('h')}else face('o')}};
+let CHTEX=null;
+
+/* ---------- 4. doubt track ---------- */
+function drawZDoubt(){$('#zpan').innerHTML=`<div class="zrow"><span>זכוכיות מגדלת</span><span class="mags">${[0,1,2,3].map(i=>IC.mag.replace('<svg',`<svg class="${i<G.mags?'':'off'}"`)).join('')}</span></div><div class="zrow"><span>עובדות בעבודה</span><span style="color:var(--cy)">${G.proj.length}</span></div>`}
+function spawnFact(f,z){const g=new THREE.Group(),cl=Math.random()*3|0;const bt=txt(f.s,{w:1024,h:330,bg:'#ffffff',border:'#6a4cff',bw:10,size:64,label:'הבוט אומר:',top:70,sticker:f.conf?'בטוח ב-100%!':null,maxL:2,mx:90});
+  const bb=tplane(bt,8.4,2.7);bb.position.set(0,5.4,-.4);g.add(bb);const texs=[bt];
+  [0,1,2].forEach(l=>{const chk=l===cl,col=chk?'#ffc23d':'#3ef2ff',fr=gframe(col);const t=txt(chk?'בודקים':'סומכים',{bg:col,fg:chk?'#2a1a00':'#062030',size:70,r:34,icon:chk?'mag':'check',maxL:1});texs.push(t);const pl=tplane(t,2.4,.95);pl.position.y=1.5;fr.add(pl);fr.position.x=LX[l];g.add(fr)});
+  add({kind:'fact',z,m:g,f,cl,texs,bb,row:++G.rid,upd:o=>{o.bb.visible=o.z<-10},cross:o=>{const l=laneOf(P.x);let r;
+    if(l===o.cl&&G.mags>0){G.mags--;if(!o.f.tr){r='caught';G.score+=200;SFX.good();floatT('תפסתם הזיה! +200','#ffc23d');tmpV.set(P.x,1.6,0);burst(tmpV,0xffc23d,20)}else{r='checkedTrue';G.proj.push(o.f);G.score+=50;SFX.cat();floatT('בדקתם: נכון! נכנס לעבודה','#3ef2ff')}}
+    else{if(l===o.cl)toast('נגמרו הזכוכיות');r='trusted';G.proj.push(o.f);G.score+=50;SFX.not();floatT('נכנס לעבודה','#3ef2ff')}
+    hud.sc.textContent=G.score;G.dres.push({f:o.f,r});drawZDoubt()}})}
+Z.doubt={ph:'מסלול הספק',speed:15,go:'הבוט כותב עבודה!',
+  start(){const P=TPC(),t=shuffle([...P.tr]).slice(0,4).map(x=>[x,1]),f=shuffle([...P.fa]).slice(0,4).map(x=>[x,0]);G.facts=shuffle([...t,...f]).map(([s,tr])=>({s,tr,conf:Math.random()<.5}));G.mags=4;G.proj=[];G.dres=[];drawZDoubt();zStart(this)},
+  briefH(){return `<div class="bt"><span class="num">4</span>מסלול הספק · ${TPC().t}</div><div class="zreq big"><span class="ic">${magBig()}</span><p>${esc(ST.n)} כותב עבודה על ${TPC().t} בעזרת בוט. אבל הבוט לפעמים ממציא עובדות שנשמעות אמיתיות.</p></div>
+    <div class="brs"><div class="br"><span class="bico">${IC.hand}</span><span>לפני כל עובדה המשחק עוצר. קוראים בנחת ובוחרים</span></div>
+    <div class="br"><span class="btag" style="--c:#3ef2ff">סומכים</span><span>העובדה נכנסת לעבודה בלי בדיקה</span></div>
+    <div class="br"><span class="btag" style="--c:#ffc23d">בודקים</span><span>בודקים במקור נוסף. אם זו המצאה, היא לא תיכנס</span></div>
+    <div class="br"><span class="bico mags">${IC.mag.repeat(4)}</span><span>יש לכם רק 4 זכוכיות מגדלת. בחרו מה כדאי לבדוק</span></div></div>`},
+  tick(){if(G.qi<G.facts.length&&G.dist>=G.next){spawnFact(G.facts[G.qi++],-112);if(G.qi%2===0)spawnRow([['C','',''],['','C',''],['','','C']][Math.random()*3|0],-92);G.next+=42}
+    if(G.qi>=G.facts.length&&!G.objs.some(o=>o.kind==='fact'&&!o.crossed)){const h=G.proj.filter(f=>!f.tr).length;zEnd(h?'המורה מצאה הזיות בעבודה':'העבודה בלי אף הזיה!',!h)}},
+  res(){const h=G.proj.filter(f=>!f.tr).length;G.hall=h;G.stars=G.dead?0:h===0?3:h===1?2:h===2?1:0;ST.zs.doubt=Math.max(ST.zs.doubt||0,G.stars);recMis('doubt',G.stars);ST.tut=true;save();
+    if(G.dead){this.choice();return}
+    const checked=G.dres.filter(r=>r.r!=='trusted').length,caught=G.dres.filter(r=>r.r==='caught').length;
+    const rows=G.dres.map(r=>`<div class="frow ${r.r==='caught'?'c':r.f.tr?'t':'h'}"><span class="mk">${r.r==='caught'?'נתפסה':r.f.tr?'נכון':'הזיה'}</span><span>${esc(r.f.s)}</span></div>`).join('');
+    const el=$('#res');el.innerHTML=`<div class="glass rc xp"><div class="rt">המורה בדקה את העבודה</div>
+      <div class="xs" style="--d:.1s"><div class="xh"><span class="num">1</span>מה נכנס לעבודה</div><div class="ins">${rows}</div></div>
+      <div class="xs" style="--d:.8s"><div class="xh"><span class="num">2</span>מה גילינו</div><div class="say"><span class="ic">${magBig()}</span><p>${checked===0?'לא בדקתם אף עובדה':checked===1?'בדקתם עובדה אחת':`בדקתם ${checked} עובדות`}${!checked?'':caught===0?' ולא תפסתם אף הזיה':caught===1?' ותפסתם הזיה אחת':` ותפסתם ${caught} הזיות`}. ${h?`${h===1?'הזיה אחת נכנסה':h+' הזיות נכנסו'} לעבודה.`:'אף הזיה לא נכנסה!'} שימו לב: גם מה שנשמע מוזר יכול להיות נכון, וגם "בטוח ב-100%" יכול להיות המצאה.</p></div></div>
+      <div class="xs rule" style="--d:1.5s"><div class="xh"><span class="num">3</span>הכלל</div><p>בינה מלאכותית לפעמים ממציאה דברים שנשמעים אמיתיים. לזה קוראים הזיה. היא נשמעת בטוחה גם כשהיא טועה. כשמשהו חשוב או מפתיע, בודקים במקור נוסף: ספר, אתר אמין או מבוגר.</p></div>
+      <button class="btn xs" style="--d:2s" id="gotit">הבנתי</button></div>`;
+    show(el,true);el.scrollTop=0;SFX.up();$('#gotit').onclick=()=>{SFX.tap();this.choice()}},
+  choice(){const el=$('#res'),h=G.hall,good=!G.dead&&!h;el.innerHTML=`<div class="glass rc"><div class="lvt">${misTag('doubt')} · ${TPC().t}</div><div class="rstars">${starsH(G.stars)}</div>
+      <div class="rt">${G.dead?'הבוט התרסק!':good?'תפסתם את כל ההזיות!':h===1?'הזיה אחת נכנסה לעבודה':`${h} הזיות נכנסו לעבודה`}</div>
+      <div class="say"><span class="ic">${bot2(ST.c,good?'h':'o')}</span><p>${G.dead?"אאוץ'! נתקעתי במחסום.":good?'העבודה שלנו מדויקת. בדקנו לפני שסמכנו!':'בפעם הבאה נבדוק גם עובדות שנשמעות בטוחות מדי.'}</p></div>
+      ${good?'<div class="chip good"><span>בודקים לפני שסומכים. ככה עובדים חכם עם בינה מלאכותית!</span></div>':''}
+      <div class="rsc"><span>ניקוד <b>${G.score}</b></span><span>${G.proj.length===1?'עובדה אחת':G.proj.length+' עובדות'} בעבודה</span></div>
+      <div class="racts"><button class="btn pk" id="again">לרוץ שוב</button><button class="btn" id="nextL">לסיום</button></div>${misLinks('נושא חדש',good)}</div>`;
+    show(el,true);el.scrollTop=0;$('#again').onclick=startRun;$('#nextL').onclick=goNext;misBind('doubt');if(good){SFX.win();face('h')}else face('o')}};
+
+/* ---------- finale ---------- */
+function finale(){G.phase='res';show($('#hud'),false);const el=$('#res');
+  el.innerHTML=`<div class="glass rc"><div class="rt">כל התחנות הושלמו!</div><div class="say"><span class="ic">${bot2(ST.c,'h')}</span><p>${esc(ST.n)} עבר את כל עיר הבוטים. ואתם למדתם איך בינה מלאכותית לומדת, איך מדברים איתה, ומתי לא סומכים עליה.</p></div>
+    <div class="ins">${ORDER.map(k=>`<div class="frs"><span>${ZINFO[k].n}</span><span class="best">${starsH(zStars(k))}</span></div>`).join('')}</div>
+    <button class="btn" id="toMenu">לתפריט</button></div>`;show(el,true);el.scrollTop=0;SFX.win();face('h');$('#toMenu').onclick=()=>{SFX.tap();toMenu()}}
+
+/* ---------- menu cards for the stations ---------- */
+const ZCARD={shop:{t:'סדנת ההוראות',d:n=>`הלקוחות מבקשים במילים שלהם. בנו ל${n} הוראה מדויקת, כי הוא עושה בדיוק מה שכתוב.`,av:()=>CHARS[REQS[ST.mi.shop].who](),vis:()=>PCATS.map(c=>`<span class="zchip" style="--c:${PCOL[c.k]}">${c.q}</span>`).join('')},
+  chat:{t:"מגדל הצ'אט",d:()=>`${CH().ctx} אספו הודעות מועילות, והתחמקו מהטריקים של צ'אטי.`,av:()=>chatty(),vis:()=>[CH().g[0],CH().tr[0][1],CH().al[0]].map((t,i)=>`<span class="zchip" style="--c:${['#b6ff4a','#ff7ac0','#ffc23d'][i]}">${t}</span>`).join('')},
+  doubt:{t:'מסלול הספק',d:n=>`${n} כותב עבודה על ${TPC().t}, אבל הבוט לפעמים ממציא. תפסו את ההזיות לפני שהן נכנסות לעבודה.`,av:()=>magBig(),vis:()=>`<span class="zchip" style="--c:#3ef2ff">סומכים</span><span class="zchip" style="--c:#ffc23d">בודקים</span><span class="zchip">4 זכוכיות מגדלת</span>`}};
+
+/* ================= boot ================= */
+async function boot(){
+  await Promise.race([document.fonts?document.fonts.ready:Promise.resolve(),new Promise(r=>setTimeout(r,2500))]);
+  for(const k of ORDER)ST.mi[k]=clamp(ST.mi[k]|0,0,nMis(k)-1);setLab(ST.mi.lab);await ensureArt(LM.ids);{const im=await loadImg(chatty());const[c,g]=mk(256,256);if(im)g.drawImage(im,0,0,256,256);CHTEX=ctex(c)}makeTags();buildBot();setColor(ST.c);resize();drawSnd();
+  G.phase='menu';drawMenu();show($('#load'),false);show($('#menu'),true);face('h');window.__ok=1;
+  requestAnimationFrame(t=>{last=t;frame(t)})}
+boot().catch(e=>{console.error(e);$('#fail').classList.remove('hide');$('#load').classList.add('hide')});
+window.__G=G;window.__P=P;window.__classify=classify;window.__ST=ST;window.__setMis=setMis;window.__newMission=newMission;if(/dbg/.test(location.search)){window.__LVget=()=>({lv:LV,T:LM.T,isT:id=>IT[id].cat});window.__ins=insights;window.__learned=learned;window.__skills=skills;window.__skillLine=skillLine;window.__results=results;window.__Z=Z;window.__IT=id=>IT[id].n}
+}
+</script>
+</body>
+</html>
